@@ -103,6 +103,19 @@ Window {
         }
     }
 
+    // Keep the adjacent cards decoded in the shared image cache so the next
+    // flip has zero decode wait. Fired immediately on every index change (not
+    // debounced) for maximum head start; skipped during roulette cruise to
+    // avoid churning the loader — the landing card loads via load-then-fade.
+    function updatePreload() {
+        var n = wallModel.count;
+        if (n === 0 || view.currentIndex < 0)
+            return;
+        var i = view.currentIndex;
+        preloadNext.source = "file://" + wallModel.get((i + 1) % n).filePath;
+        preloadPrev.source = "file://" + wallModel.get((i - 1 + n) % n).filePath;
+    }
+
     // Roulette: smooth spin-up, 3 laps, smooth slowdown on a random one.
     // Applies nothing — just lands the highlight (Enter applies).
     property bool spinning: false
@@ -155,7 +168,9 @@ Window {
                 source: root.layerAFile === "" ? "" : "file://" + root.layerAFile
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
-                cache: false
+                cache: true
+                // Backdrop is always heavily blurred: decode small, ~10x faster.
+                sourceSize.width: 480
                 onStatusChanged: {
                     if (status === Image.Ready)
                         root.confirmPreview("A");
@@ -196,7 +211,9 @@ Window {
                 source: root.layerBFile === "" ? "" : "file://" + root.layerBFile
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
-                cache: false
+                cache: true
+                // Backdrop is always heavily blurred: decode small, ~10x faster.
+                sourceSize.width: 480
                 onStatusChanged: {
                     if (status === Image.Ready)
                         root.confirmPreview("B");
@@ -205,6 +222,22 @@ Window {
                         root.pendingFile = "";
                     }
                 }
+            }
+            // Invisible neighbor preloaders: stepping to an adjacent card flips
+            // instantly (shared image cache), no decode wait, no skipped updates.
+            Image {
+                id: preloadNext
+                visible: false
+                asynchronous: true
+                cache: true
+                sourceSize.width: 480
+            }
+            Image {
+                id: preloadPrev
+                visible: false
+                asynchronous: true
+                cache: true
+                sourceSize.width: 480
             }
             MultiEffect {
                 id: fxB
@@ -426,7 +459,11 @@ Window {
             highlightMoveDuration: 180
             cacheItemCount: 4
             maximumFlickVelocity: 2000
-            onCurrentIndexChanged: previewDebounce.restart()
+            onCurrentIndexChanged: {
+                if (!spinning)
+                    updatePreload();
+                previewDebounce.restart();
+            }
             path: Path {
                 startX: -root.cardW / 2
                 startY: root.height / 2
@@ -697,6 +734,7 @@ Window {
         root.layerAFile = currentPath() !== "" ? currentPath() : root.currentFile;
         root.layerBFile = "";
         root.showingA = true;
+        updatePreload();
         enterTimer.start();
         var args = Qt.application.arguments;
         if (args.indexOf("--smoke") !== -1) {

@@ -251,6 +251,7 @@ Live checks: `hyprctl plugin list`, `hyprctl hyprpaper listactive`, `hyprctl con
 
 ## Changelog
 
+- **1.4.2** — backdrop truly keeps up while flipping: neighbors are preloaded into the shared image cache the moment the highlight moves (skipped during roulette cruise), and the backdrop decodes at 480 px wide — invisible under the heavy blur, ~10x cheaper to decode, upload and blur.
 - **1.4.1** — fixed the live backdrop trailing one step behind while flipping: load-then-fade (the layer flips only after the image reports `Ready`, stale loads are ignored, stepping back to an already-loaded layer flips instantly). New `--smoke-preview-seq i,j,k` offscreen check.
 - **1.4.0** — live backdrop follows the highlighted card: double-buffered crossfade (450 ms) with a slow settle zoom, debounced 80 ms so fast browsing and roulette stay smooth. New `--smoke-preview N` offscreen check (`PREVIEW visible=<path> expected=<path>`).
 - **1.3.0** — the menu opens centered on the current wallpaper: carousel starts on its card (exact match, basename fallback), wofi lists it first, rofi pre-selects it via `-selected-row`. New `WALL_CURRENT` env (the plugin passes it); standalone runs fall back to `current.txt`, then a live `hyprpaper listactive` / `swww query` probe.
