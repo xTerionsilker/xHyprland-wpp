@@ -6,8 +6,8 @@
 window {
     background-color: rgba(8, 8, 12, 0.96);
     border-radius: 30px;
-    border: 1px solid rgba(167, 139, 250, 0.35);
-    box-shadow: 0 0 60px rgba(103, 232, 249, 0.12), 0 24px 80px rgba(0, 0, 0, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow: 0 0 60px rgba(255, 255, 255, 0.08), 0 24px 80px rgba(0, 0, 0, 0.6);
 }
 
 #outer-box {
@@ -42,9 +42,9 @@ window {
 }
 
 #entry:selected {
-    background: linear-gradient(rgba(103, 232, 249, 0.16), rgba(167, 139, 250, 0.18));
-    border: 1px solid rgba(167, 139, 250, 0.75);
-    box-shadow: 0 0 24px rgba(167, 139, 250, 0.35);
+    background: linear-gradient(rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.08));
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    box-shadow: 0 0 24px rgba(255, 255, 255, 0.22);
     outline: none;
 }
 

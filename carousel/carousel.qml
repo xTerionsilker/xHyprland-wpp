@@ -22,10 +22,10 @@ Window {
     property int cardH: Math.round(cardW * 0.625)
     property string currentFile: (typeof WallData.current === "string") ? WallData.current : ""
 
-    // Accent palette (cyan → violet → pink)
-    property color accentA: "#67e8f9"
-    property color accentB: "#a78bfa"
-    property color accentC: "#f0abfc"
+    // Accent palette, monochrome (white → gray)
+    property color accentA: "#ffffff"
+    property color accentB: "#a1a1aa"
+    property color accentC: "#52525b"
 
     // Entrance animation clock: 0 → grows by 0.016 every 16ms
     property real enterClock: 0
@@ -164,7 +164,7 @@ Window {
             blurMax: 64
             blur: 0.62
             brightness: 0.05
-            saturation: 1.15
+            saturation: 0.0
             opacity: enterBg
         }
 
@@ -183,15 +183,15 @@ Window {
                     width: 560
                     height: 560
                     radius: 280
-                    color: "#0e7490"
-                    opacity: 0.20
+                    color: "#27272a"
+                    opacity: 0.22
                 }
                 Rectangle {
                     anchors.centerIn: parent
                     width: 380
                     height: 380
                     radius: 190
-                    color: "#22d3ee"
+                    color: "#52525b"
                     opacity: 0.16
                 }
                 Rectangle {
@@ -199,8 +199,8 @@ Window {
                     width: 210
                     height: 210
                     radius: 105
-                    color: "#67e8f9"
-                    opacity: 0.16
+                    color: "#a1a1aa"
+                    opacity: 0.14
                 }
                 SequentialAnimation on x {
                     loops: Animation.Infinite
@@ -228,23 +228,23 @@ Window {
                     width: 620
                     height: 620
                     radius: 310
-                    color: "#6d28d9"
-                    opacity: 0.22
+                    color: "#18181c"
+                    opacity: 0.24
                 }
                 Rectangle {
                     anchors.centerIn: parent
                     width: 420
                     height: 420
                     radius: 210
-                    color: "#a78bfa"
-                    opacity: 0.15
+                    color: "#3f3f46"
+                    opacity: 0.16
                 }
                 Rectangle {
                     anchors.centerIn: parent
                     width: 230
                     height: 230
                     radius: 115
-                    color: "#f0abfc"
+                    color: "#71717a"
                     opacity: 0.13
                 }
                 SequentialAnimation on x {
@@ -435,11 +435,11 @@ Window {
                         orientation: Gradient.Horizontal
                         GradientStop {
                             position: 0.0
-                            color: "#67e8f9"
+                            color: root.accentA
                         }
                         GradientStop {
                             position: 1.0
-                            color: "#a78bfa"
+                            color: root.accentB
                         }
                     }
                     Text {
