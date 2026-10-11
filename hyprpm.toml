@@ -1,0 +1,11 @@
+[repository]
+name = "xHyprland-wpp"
+authors = ["xterion"]
+
+[xHyprland-wpp]
+description = "Wallpaper plugin for Hyprland"
+authors = ["xterion"]
+output = "xHyprland-wpp.so"
+build = [
+    "make all",
+]
