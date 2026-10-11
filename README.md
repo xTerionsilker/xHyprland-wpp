@@ -250,8 +250,17 @@ Live checks: `hyprctl plugin list`, `hyprctl hyprpaper listactive`, `hyprctl con
 ## Project layout
 
 ```
-src/main.cpp              — plugin: V2 dispatchers + Lua functions + config + auto backend
-src/version.hpp           — plugin version (WALLSWITCHER_VERSION)
+src/main.cpp          — plugin entry: PLUGIN_INIT / PLUGIN_EXIT only
+src/globals.hpp/.cpp  — shared state: PHANDLE, G_EXITING, config handles
+src/util.hpp/.cpp     — strings/paths: expandUser, shellQuote, trim, toLower, isImage, baseName
+src/config.hpp/.cpp   — config accessors: cfgFolder, validatedFit
+src/wallpapers.hpp/.cpp — folder scan: listWallpapers, indexOf
+src/state.hpp/.cpp    — current.txt: stateFile, loadCurrent, saveCurrent
+src/exec.hpp/.cpp     — compositor-safe side effects: notify, runDetached
+src/backend.hpp/.cpp  — swww/hyprpaper: swwwAlive, effectiveBackend, applyWallpaper
+src/dispatchers.hpp/.cpp — wallswitcher:* dispatchers + guardDispatch + menu resolve
+src/lua_api.hpp/.cpp  — hl.plugin.wallswitcher.* Lua duplicates
+src/version.hpp       — plugin version (WALLSWITCHER_VERSION)
 scripts/wallmenu.sh       — unified menu: QML carousel → wofi grid → rofi grid
 carousel/carousel.qml     — animated PathView carousel (QtQuick, run with qml6)
 carousel/carousel-data.js — generated wallpaper list (var files = [...]), rewritten on open

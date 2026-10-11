@@ -1,6 +1,6 @@
 CXX ?= g++
 TARGET = wallswitcher.so
-SRC = src/main.cpp
+SRC = $(wildcard src/*.cpp)
 
 # Flags for a Hyprland plugin: shared, PIC, C++23
 CXXFLAGS = -shared -fPIC --no-gnu-unique -std=c++23 -O2 -Wall -Wextra
@@ -14,7 +14,7 @@ endif
 
 all: $(TARGET)
 
-$(TARGET): $(SRC) src/version.hpp
+$(TARGET): $(SRC) src/*.hpp src/version.hpp
 	$(CXX) $(CXXFLAGS) $(INCLUDES) $(SRC) -o $(TARGET)
 
 clean:
