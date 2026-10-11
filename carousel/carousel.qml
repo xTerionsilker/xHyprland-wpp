@@ -144,7 +144,7 @@ Window {
         preferredHighlightBegin: 0.5
         preferredHighlightEnd: 0.5
         highlightRangeMode: PathView.StrictlyEnforceRange
-        highlightMoveDuration: 320
+        highlightMoveDuration: 180
         cacheItemCount: 4
         maximumFlickVelocity: 2000
         path: Path {
