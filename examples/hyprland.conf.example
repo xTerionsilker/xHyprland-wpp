@@ -28,12 +28,7 @@ plugin:wallswitcher:menu_command = auto      # auto или своя команд
 # exec-once = swww-daemon
 # exec-once = hyprpaper
 
-# 5. Бинды:
-bind = SUPER, W, wallswitcher:next
-bind = SUPER SHIFT, W, wallswitcher:prev
-bind = SUPER CTRL, W, wallswitcher:random
-bind = SUPER ALT, W, wallswitcher:menu
-# прямой выбор:
-# bind = SUPER, N, wallswitcher:set, /home/user/Pictures/Wallpapers/night.jpg
-# текущий в нотификацию:
-# bind = SUPER SHIFT, N, wallswitcher:current
+# 5. Бинд: единое меню с превью (старое меню панели больше не используется).
+#    Остальные диспетчеры (next/prev/random/set/current) остаются доступны
+#    вручную через hyprctl, но биндов на них по умолчанию нет.
+bind = SUPER SHIFT, W, wallswitcher:menu
