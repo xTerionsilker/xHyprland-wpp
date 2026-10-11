@@ -1,3 +1,3 @@
 #pragma once
 // filled in automatically at build time, can be changed manually
-#define WALLSWITCHER_VERSION "1.5.2"
+#define WALLSWITCHER_VERSION "1.6.0"

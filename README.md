@@ -8,7 +8,7 @@ What you get after installation:
 
 - `wallswitcher:next / prev / random` — cycle wallpapers
 - `wallswitcher:set <path | filename | index>` — set a specific wallpaper
-- `wallswitcher:menu` — full-screen carousel with live previews (Photos / Videos / GIFs groups, Up/Down switches group)
+- `wallswitcher:menu` — full-screen carousel with live previews (Photos / Videos / GIFs groups, Up/Down switches group; videos show a cached first-frame thumbnail)
 - `wallswitcher:current / info` — show current wallpaper and status
 - Backend `auto`: photos use `swww` when its daemon is running, otherwise `hyprpaper`; videos and GIFs play via `mpvpaper`
 
@@ -23,6 +23,7 @@ What you get after installation:
   - `qml6` (Qt6) + `script(1)` from `util-linux` → animated carousel (recommended)
   - `wofi` → image grid fallback
   - `rofi` → image grid fallback
+- For video first-frame previews in the menu: `ffmpegthumbnailer` (preferred) or `ffmpeg`. Without either, video cards fall back to a placeholder icon. Thumbnails are cached in `~/.cache/xHyprland-wpp/thumbs/`.
 
 Arch Linux example:
 
@@ -35,6 +36,8 @@ sudo pacman -S hyprland hyprpaper make gcc pkg-config
 
 # Carousel menu (recommended):
 sudo pacman -S qt6-declarative util-linux
+# Video first-frame previews (preferred thumbnailer, fallback frame grabber):
+sudo pacman -S ffmpegthumbnailer
 # Fallback menu (at least one):
 sudo pacman -S wofi
 ```
@@ -195,6 +198,7 @@ hyprctl eval 'hl.plugin.wallswitcher.menu()'
 | `Version mismatch (headers != running hyprland)` | Rebuild against the running Hyprland: unload → `make` → load (see step 3). |
 | `menu script not found` | Repeat step 4, or set `plugin:wallswitcher:menu_command` to the full path of `wallmenu.sh`. |
 | Carousel opens but selection never applies | Install `qml6` and `script(1)`; `qml` without `6` is Qt5 and is not supported. Run `~/.config/hypr/scripts/wallmenu.sh` from a terminal to see errors. |
+| Video cards show a ▶ placeholder instead of a preview | Install `ffmpegthumbnailer` (or `ffmpeg`), delete stale thumbnails if needed (`rm ~/.cache/xHyprland-wpp/thumbs/*`), and reopen the menu. |
 | `folder empty or not found` | Check `plugin:wallswitcher:folder` and file extensions. |
 | `hyprctl dispatch wallswitcher:...` fails under Lua config | Expected. Use `hyprctl eval 'hl.plugin.wallswitcher.next()'` etc. |
 | Wrong backend used | Autostart exactly one still daemon, or force `plugin:wallswitcher:backend = swww` / `hyprpaper`. |

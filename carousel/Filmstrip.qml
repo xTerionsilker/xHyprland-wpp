@@ -51,22 +51,37 @@ ListView {
             Image {
                 anchors.fill: parent
                 anchors.margins: 3
-                source: (isEmpty || kind === "video") ? "" : "file://" + filePath
+                source: isEmpty ? "" : (kind === "video" ? (typeof preview !== "undefined" && preview ? "file://" + preview : "") : "file://" + filePath)
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: true
                 smooth: true
-                visible: !isEmpty && kind !== "video"
+                visible: !isEmpty && (kind !== "video" || (typeof preview !== "undefined" && preview))
             }
-            // Video thumb: placeholder (Qt has no video decode here).
+            // Video thumb: small play badge over the first frame;
+            // full-size badge only when no thumbnail was generated.
             Text {
                 anchors.centerIn: parent
-                visible: !isEmpty && kind === "video"
+                visible: !isEmpty && kind === "video" && !(typeof preview !== "undefined" && preview)
                 text: "▶"
                 color: "#ffffff"
                 opacity: 0.85
                 font.pixelSize: 22
                 font.weight: Font.Bold
+            }
+            Text {
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.rightMargin: 5
+                anchors.bottomMargin: 3
+                visible: !isEmpty && kind === "video" && (typeof preview !== "undefined" && preview)
+                text: "▶"
+                color: "#ffffff"
+                opacity: 0.9
+                font.pixelSize: 13
+                font.weight: Font.Bold
+                style: Text.Outline
+                styleColor: "#80000000"
             }
             MouseArea {
                 anchors.fill: parent

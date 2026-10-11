@@ -8,12 +8,17 @@ Item {
     id: backdropRoot
 
     property string currentFile: ""
+    property string currentPreview: ""
     property real enterBg: 1
     property int rootW: 1920
     property int rootH: 1080
 
     signal cancelled()
     signal stepped(int delta)
+
+    // Videos have no decodable frame here — show the first-frame thumbnail
+    // when one was provided, otherwise the still path directly.
+    property string displayFile: currentPreview !== "" ? currentPreview : currentFile
 
     Rectangle {
         anchors.fill: parent
@@ -24,7 +29,7 @@ Item {
     Image {
         id: backdropSrc
         anchors.fill: parent
-        source: backdropRoot.currentFile === "" ? "" : "file://" + backdropRoot.currentFile
+        source: backdropRoot.displayFile === "" ? "" : "file://" + backdropRoot.displayFile
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         cache: false

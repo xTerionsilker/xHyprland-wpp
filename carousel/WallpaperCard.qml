@@ -22,6 +22,10 @@ Item {
     signal cardClicked(int idx)
     signal cardDoubleClicked(int idx)
 
+    // First-frame thumbnail for videos ("" for stills / not yet generated).
+    // Arrives as the `preview` model role; stills ignore it.
+    property string previewPath: typeof preview !== "undefined" && preview ? preview : ""
+
     width: cardRoot.cardW
     height: cardRoot.cardH
     // Entrance: center first, ±k pairs together (delay by distance from current).
@@ -101,12 +105,12 @@ Item {
                 font.pixelSize: 15
             }
         }
-        // Video card: no decoded frames available — icon + filename.
+        // Video card without a thumbnail: icon + filename placeholder.
         Column {
             anchors.centerIn: parent
             anchors.margins: 20
             spacing: 12
-            visible: !isEmpty && kind === "video"
+            visible: !isEmpty && kind === "video" && previewPath === ""
             width: parent.width - 60
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -139,12 +143,74 @@ Item {
         Image {
             anchors.fill: parent
             anchors.margins: 6
-            source: (isEmpty || kind === "video") ? "" : "file://" + filePath
+            source: isEmpty ? "" : (kind === "video" ? (previewPath !== "" ? "file://" + previewPath : "") : "file://" + filePath)
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             cache: true
             smooth: true
-            visible: !isEmpty && kind !== "video"
+            visible: !isEmpty && (kind !== "video" || previewPath !== "")
+        }
+        // Video preview overlay: play badge + VIDEO chip over the first frame.
+        Item {
+            anchors.fill: parent
+            visible: !isEmpty && kind === "video" && previewPath !== ""
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.leftMargin: 6
+                anchors.rightMargin: 6
+                anchors.bottomMargin: 6
+                height: 72
+                radius: 18
+                gradient: Gradient {
+                    GradientStop {
+                        position: 0.0
+                        color: "#00000000"
+                    }
+                    GradientStop {
+                        position: 1.0
+                        color: "#b3000000"
+                    }
+                }
+            }
+            Rectangle {
+                anchors.centerIn: parent
+                width: 64
+                height: 64
+                radius: 32
+                color: "#80000000"
+                border.width: 2
+                border.color: "#d9ffffff"
+                Text {
+                    anchors.centerIn: parent
+                    anchors.horizontalCenterOffset: 2
+                    text: "▶"
+                    color: "#ffffff"
+                    font.pixelSize: 26
+                    font.weight: Font.Bold
+                }
+            }
+            Rectangle {
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.rightMargin: 16
+                anchors.bottomMargin: 16
+                width: videoChipText.implicitWidth + 20
+                height: 26
+                radius: 13
+                color: "#80000000"
+                border.width: 1
+                border.color: "#66ffffff"
+                Text {
+                    id: videoChipText
+                    anchors.centerIn: parent
+                    text: "▶ VIDEO"
+                    color: "#ffffff"
+                    font.pixelSize: 11
+                    font.weight: Font.Bold
+                }
+            }
         }
         // Glass shine across the top.
         Rectangle {
@@ -177,9 +243,9 @@ Item {
             onDoubleClicked: cardRoot.cardDoubleClicked(index)
         }
     }
-    // Mirror reflection under the centered card (stills only).
+    // Mirror reflection under the centered card (stills + video previews).
     Item {
-        visible: PathView.isCurrentItem && !isEmpty && kind !== "video"
+        visible: PathView.isCurrentItem && !isEmpty && (kind !== "video" || previewPath !== "")
         y: parent.height + 10
         width: parent.width
         height: Math.round(parent.height * 0.36)
@@ -188,7 +254,7 @@ Item {
         Image {
             id: reflImg
             anchors.fill: parent
-            source: "file://" + filePath
+            source: kind === "video" ? "file://" + previewPath : "file://" + filePath
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             cache: true
