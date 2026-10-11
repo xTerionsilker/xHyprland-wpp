@@ -166,7 +166,7 @@ void runDetached(const std::string& cmd) {
 }
 
 bool swwwAlive() {
-    // swww query возвращает 0 только если демон запущен
+    // swww query returns 0 only when the daemon is running
     int rc = ::system("swww query >/dev/null 2>&1");
     return rc == 0;
 }
@@ -197,8 +197,8 @@ void applyWallpaper(const std::string& path) {
         std::string fit = C_FIT ? trim(C_FIT->value()) : "cover";
         if (fit.empty())
             fit = "cover";
-        // Новый синтаксис hyprpaper (0.8+): wallpaper "mon,path,fit".
-        // Пустой mon = fallback на все мониторы. Для старых версий fallback на reload.
+        // New hyprpaper syntax (0.8+): wallpaper "mon,path,fit".
+        // Empty mon = fallback for all monitors. Old versions fall back to reload.
         std::string arg     = "," + path + "," + fit;
         std::string argOld  = "," + path;
         std::string cmd     = "hyprctl hyprpaper wallpaper " + shellQuote(arg) + " >/dev/null 2>&1 || hyprctl hyprpaper reload " +
@@ -214,7 +214,7 @@ int indexOf(const std::vector<std::string>& v, const std::string& p) {
         if (v[i] == p)
             return (int)i;
     }
-    // попробуем сравнить по basename (состояние могло сохранить относительный путь)
+    // also try a basename match (state may hold a relative path)
     std::string base = fs::path(p).filename().string();
     for (size_t i = 0; i < v.size(); i++) {
         if (fs::path(v[i]).filename().string() == base)
@@ -228,7 +228,7 @@ int indexOf(const std::vector<std::string>& v, const std::string& p) {
 SDispatchResult onNext(std::string) {
     auto walls = listWallpapers();
     if (walls.empty()) {
-        notify("папка пуста или не найдена: " + (C_FOLDER ? C_FOLDER->value() : "?"), true);
+        notify("folder empty or not found: " + (C_FOLDER ? C_FOLDER->value() : "?"), true);
         return {.passEvent = false, .success = false, .error = "wallpaper folder empty"};
     }
     int cur  = indexOf(walls, loadCurrent());
@@ -241,7 +241,7 @@ SDispatchResult onNext(std::string) {
 SDispatchResult onPrev(std::string) {
     auto walls = listWallpapers();
     if (walls.empty()) {
-        notify("папка пуста или не найдена: " + (C_FOLDER ? C_FOLDER->value() : "?"), true);
+        notify("folder empty or not found: " + (C_FOLDER ? C_FOLDER->value() : "?"), true);
         return {.passEvent = false, .success = false, .error = "wallpaper folder empty"};
     }
     int cur  = indexOf(walls, loadCurrent());
@@ -254,7 +254,7 @@ SDispatchResult onPrev(std::string) {
 SDispatchResult onRandom(std::string) {
     auto walls = listWallpapers();
     if (walls.empty()) {
-        notify("папка пуста или не найдена: " + (C_FOLDER ? C_FOLDER->value() : "?"), true);
+        notify("folder empty or not found: " + (C_FOLDER ? C_FOLDER->value() : "?"), true);
         return {.passEvent = false, .success = false, .error = "wallpaper folder empty"};
     }
     if (walls.size() == 1) {
@@ -275,21 +275,21 @@ SDispatchResult onRandom(std::string) {
 SDispatchResult onSet(std::string arg) {
     std::string a = trim(arg);
     if (a.empty()) {
-        notify("использование: wallswitcher:set <путь|имя файла|индекс>", true);
+        notify("usage: wallswitcher:set <path|filename|index>", true);
         return {.passEvent = false, .success = false, .error = "empty arg"};
     }
     auto walls = listWallpapers();
     if (walls.empty()) {
-        notify("папка пуста или не найдена", true);
+        notify("folder empty or not found", true);
         return {.passEvent = false, .success = false, .error = "wallpaper folder empty"};
     }
 
-    // индекс?
+    // index?
     bool allDigits = !a.empty() && std::all_of(a.begin(), a.end(), ::isdigit);
     if (allDigits) {
         int idx = std::stoi(a);
         if (idx < 0 || idx >= (int)walls.size()) {
-            notify("индекс вне диапазона (0.." + std::to_string(walls.size() - 1) + ")", true);
+            notify("index out of range (0.." + std::to_string(walls.size() - 1) + ")", true);
             return {.passEvent = false, .success = false, .error = "index out of range"};
         }
         applyWallpaper(walls[(size_t)idx]);
@@ -298,17 +298,17 @@ SDispatchResult onSet(std::string arg) {
     }
 
     std::string expanded = expandUser(a);
-    // абсолютный путь
+    // absolute path
     if (fs::path(expanded).is_absolute()) {
         if (!fs::exists(expanded)) {
-            notify("файл не найден: " + expanded, true);
+            notify("file not found: " + expanded, true);
             return {.passEvent = false, .success = false, .error = "file not found"};
         }
         applyWallpaper(expanded);
         notify(fs::path(expanded).filename().string());
         return {};
     }
-    // имя файла из папки
+    // filename from the folder
     for (auto& w : walls) {
         if (fs::path(w).filename().string() == a) {
             applyWallpaper(w);
@@ -316,7 +316,7 @@ SDispatchResult onSet(std::string arg) {
             return {};
         }
     }
-    // относительный путь от папки
+    // path relative to the folder
     std::string folder = expandUser(C_FOLDER->value());
     fs::path    cand   = fs::path(folder) / a;
     if (fs::exists(cand)) {
@@ -325,15 +325,15 @@ SDispatchResult onSet(std::string arg) {
         return {};
     }
 
-    notify("не нашёл обоину: " + a, true);
+    notify("wallpaper not found: " + a, true);
     return {.passEvent = false, .success = false, .error = "not found"};
 }
 
 SDispatchResult onCurrent(std::string) {
     std::string cur = loadCurrent();
     if (cur.empty())
-        cur = "(ещё не выбирали)";
-    notify("текущие: " + cur);
+        cur = "(nothing selected yet)";
+    notify("current: " + cur);
     return {};
 }
 
@@ -355,7 +355,7 @@ std::string resolveMenuCmd() {
             if (fs::exists(c))
                 return shellQuote(c);
         } else {
-            // проверка наличия в PATH
+            // check presence in PATH
             int rc = ::system(("command -v " + c + " >/dev/null 2>&1").c_str());
             if (rc == 0)
                 return c;
@@ -367,11 +367,11 @@ std::string resolveMenuCmd() {
 SDispatchResult onMenu(std::string) {
     std::string cmd = resolveMenuCmd();
     if (cmd.empty()) {
-        notify("меню-скрипт не найден. Скопируй scripts/wallmenu.sh в ~/.config/hypr/scripts/ (см. README)", true);
+        notify("menu script not found. Copy scripts/wallmenu.sh to ~/.config/hypr/scripts/ (see README)", true);
         return {.passEvent = false, .success = false, .error = "menu script not found"};
     }
     std::string folder = expandUser(C_FOLDER ? C_FOLDER->value() : "~/Pictures/Wallpapers");
-    // Передаём папку через env, чтобы меню не зависело от конфига
+    // Pass the folder via env so the menu does not depend on config
     std::string full = "WALL_DIR=" + shellQuote(folder) + " nohup " + cmd + " >/dev/null 2>&1 &";
     runDetached(full);
     return {};
@@ -379,8 +379,8 @@ SDispatchResult onMenu(std::string) {
 
 } // namespace
 
-// ── Lua API (для lua-конфига: hl.plugin.wallswitcher.*) ──────────
-// V2-диспетчеры не видны из hl.dispatch, поэтому дублируем всё Lua-функциями.
+// ── Lua API (for lua config: hl.plugin.wallswitcher.*) ──────────
+// V2 dispatchers are invisible to hl.dispatch, so duplicate everything as Lua functions.
 static int luaNext(lua_State* L) {
     (void)L;
     ::onNext("");
@@ -424,21 +424,21 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     const std::string HASH        = __hyprland_api_get_hash();
     const std::string CLIENT_HASH = __hyprland_api_get_client_hash();
     if (HASH != CLIENT_HASH) {
-        HyprlandAPI::addNotification(PHANDLE, "[wallswitcher] Version mismatch (headers != running hyprland). Пересобери плагин.",
+        HyprlandAPI::addNotification(PHANDLE, "[wallswitcher] Version mismatch (headers != running hyprland). Rebuild the plugin.",
                                      CHyprColor{1.0, 0.2, 0.2, 1.0}, 5000);
         throw std::runtime_error("[wallswitcher] Version mismatch");
     }
 
-    C_FOLDER     = Hyprutils::Memory::makeShared<Config::Values::CStringValue>("plugin:wallswitcher:folder", "Папка с обоями", "~/Pictures/Wallpapers");
+    C_FOLDER     = Hyprutils::Memory::makeShared<Config::Values::CStringValue>("plugin:wallswitcher:folder", "Wallpaper folder", "~/Pictures/Wallpapers");
     C_BACKEND    = Hyprutils::Memory::makeShared<Config::Values::CStringValue>("plugin:wallswitcher:backend", "auto | swww | hyprpaper", "auto");
-    C_FIT        = Hyprutils::Memory::makeShared<Config::Values::CStringValue>("plugin:wallswitcher:fit_mode", "fit для hyprpaper: cover|contain|tile|fill", "cover");
-    C_TRANSITION = Hyprutils::Memory::makeShared<Config::Values::CStringValue>("plugin:wallswitcher:transition_type", "Тип перехода swww", "grow");
-    C_DURATION   = Hyprutils::Memory::makeShared<Config::Values::CFloatValue>("plugin:wallswitcher:transition_duration", "Длительность перехода swww (сек)", 2.0f);
-    C_FPS        = Hyprutils::Memory::makeShared<Config::Values::CIntValue>("plugin:wallswitcher:transition_fps", "FPS перехода swww", 60);
-    C_RECURSIVE  = Hyprutils::Memory::makeShared<Config::Values::CBoolValue>("plugin:wallswitcher:recursive", "Сканировать подпапки", false);
-    C_NOTIFY     = Hyprutils::Memory::makeShared<Config::Values::CBoolValue>("plugin:wallswitcher:notify", "Показывать нотификации", true);
+    C_FIT        = Hyprutils::Memory::makeShared<Config::Values::CStringValue>("plugin:wallswitcher:fit_mode", "fit for hyprpaper: cover|contain|tile|fill", "cover");
+    C_TRANSITION = Hyprutils::Memory::makeShared<Config::Values::CStringValue>("plugin:wallswitcher:transition_type", "swww transition type", "grow");
+    C_DURATION   = Hyprutils::Memory::makeShared<Config::Values::CFloatValue>("plugin:wallswitcher:transition_duration", "swww transition duration (sec)", 2.0f);
+    C_FPS        = Hyprutils::Memory::makeShared<Config::Values::CIntValue>("plugin:wallswitcher:transition_fps", "swww transition FPS", 60);
+    C_RECURSIVE  = Hyprutils::Memory::makeShared<Config::Values::CBoolValue>("plugin:wallswitcher:recursive", "Scan subfolders", false);
+    C_NOTIFY     = Hyprutils::Memory::makeShared<Config::Values::CBoolValue>("plugin:wallswitcher:notify", "Show notifications", true);
     C_MENU_CMD   = Hyprutils::Memory::makeShared<Config::Values::CStringValue>("plugin:wallswitcher:menu_command",
-                                                                               "Команда меню (auto = искать wallmenu.sh)", "auto");
+                                                                               "Menu command (auto = find wallmenu.sh)", "auto");
 
     HyprlandAPI::addConfigValueV2(PHANDLE, C_FOLDER);
     HyprlandAPI::addConfigValueV2(PHANDLE, C_BACKEND);
@@ -458,7 +458,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     ok &= HyprlandAPI::addDispatcherV2(PHANDLE, "wallswitcher:menu", ::onMenu);
     ok &= HyprlandAPI::addDispatcherV2(PHANDLE, "wallswitcher:current", ::onCurrent);
     if (!ok)
-        HyprlandAPI::addNotification(PHANDLE, "[wallswitcher] Не смог зарегистрировать dispatchers", CHyprColor{1.0, 0.2, 0.2, 1.0}, 5000);
+        HyprlandAPI::addNotification(PHANDLE, "[wallswitcher] Failed to register dispatchers", CHyprColor{1.0, 0.2, 0.2, 1.0}, 5000);
 
     HyprlandAPI::addLuaFunction(PHANDLE, "wallswitcher", "next", ::luaNext);
     HyprlandAPI::addLuaFunction(PHANDLE, "wallswitcher", "prev", ::luaPrev);
@@ -469,11 +469,11 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
 
     HyprlandAPI::reloadConfig();
 
-    HyprlandAPI::addNotification(PHANDLE, "[wallswitcher] загружен v" WALLSWITCHER_VERSION, CHyprColor{0.25, 0.8, 0.5, 1.0}, 2500);
+    HyprlandAPI::addNotification(PHANDLE, "[wallswitcher] loaded v" WALLSWITCHER_VERSION, CHyprColor{0.25, 0.8, 0.5, 1.0}, 2500);
 
-    return {"wallswitcher", "Удобная смена обоев из папки (next/prev/random + rofi/wofi меню с превью)", "xHyprland-wpp", WALLSWITCHER_VERSION};
+    return {"wallswitcher", "Easy wallpaper switching from a folder (next/prev/random + rofi/wofi menu with previews)", "xHyprland-wpp", WALLSWITCHER_VERSION};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
-    // Hyprland сам чистит dispatchers и config values
+    // Hyprland cleans up dispatchers and config values itself
 }

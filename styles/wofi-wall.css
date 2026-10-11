@@ -1,6 +1,6 @@
-/* xHyprland-wpp — круглое монохромное меню карточек для wofi.
- * Используется скриптом wallmenu.sh через `wofi --style ...`.
- * Текст записей пустой (только превью), поэтому #text просто схлопываем. */
+/* xHyprland-wpp — round monochrome card menu for wofi.
+ * Used by wallmenu.sh via `wofi --style ...`.
+ * Entry text is empty (previews only), so #text is just collapsed. */
 
 window {
     background-color: rgba(14, 14, 16, 0.97);

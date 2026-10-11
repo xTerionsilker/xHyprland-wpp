@@ -1,33 +1,33 @@
 #!/usr/bin/env bash
-# xHyprland-wpp — меню выбора обоев: сетка карточек-превью БЕЗ названий файлов.
-# Вызывается плагином через `wallswitcher:menu`, но можно запускать и вручную.
+# xHyprland-wpp — wallpaper picker: full-screen carousel, no filenames.
+# Triggered by the plugin via `wallswitcher:menu`, can also run standalone.
 # Env:
-#   WALL_DIR      — папка с обоями (передаёт плагин), иначе ~/Pictures/Wallpapers
-#   WALL_COLS     — колонок в сетке (по умолчанию 3)
-#   WALL_IMG_SIZE — размер превью в px для wofi (по умолчанию 192)
+#   WALL_DIR      — wallpaper folder (passed by the plugin), else ~/Pictures/Wallpapers
+#   WALL_COLS     — grid columns for the wofi/rofi fallback (default 3)
+#   WALL_IMG_SIZE — preview size in px for wofi (default 192)
 set -euo pipefail
 
 WALL_DIR="${WALL_DIR:-$HOME/Pictures/Wallpapers}"
-# Раскрыть ~ вручную на случай WALL_DIR="~/..."
+# Expand ~ manually in case WALL_DIR="~/..."
 WALL_DIR="${WALL_DIR/#\~/$HOME}"
 COLS="${WALL_COLS:-3}"
 IMG_SIZE="${WALL_IMG_SIZE:-192}"
 
 if [[ ! -d "$WALL_DIR" ]]; then
-  notify-send "wallswitcher" "Папка не найдена: $WALL_DIR" 2>/dev/null || true
-  echo "Папка не найдена: $WALL_DIR" >&2
+  notify-send "wallswitcher" "Folder not found: $WALL_DIR" 2>/dev/null || true
+  echo "Folder not found: $WALL_DIR" >&2
   exit 1
 fi
 
-# Список картинок (одна папка, без рекурсии — как настроен плагин для всех мониторов)
+# Image list (single folder, no recursion — the plugin targets all monitors)
 mapfile -t FILES < <(find "$WALL_DIR" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.bmp' -o -iname '*.gif' -o -iname '*.tiff' -o -iname '*.tif' -o -iname '*.jxl' -o -iname '*.avif' \) | sort)
 
 if [[ ${#FILES[@]} -eq 0 ]]; then
-  notify-send "wallswitcher" "В $WALL_DIR нет картинок" 2>/dev/null || true
+  notify-send "wallswitcher" "No images in $WALL_DIR" 2>/dev/null || true
   exit 1
 fi
 
-# CSS с карточками лежит рядом со скриптом
+# Card CSS lives next to the script
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
 STYLE=""
 for cand in "$SCRIPT_DIR/wofi-wall.css" "$HOME/.config/hypr/scripts/wofi-wall.css"; do
@@ -36,7 +36,7 @@ for cand in "$SCRIPT_DIR/wofi-wall.css" "$HOME/.config/hypr/scripts/wofi-wall.cs
     break
   fi
 done
-# QML-карусель лежит рядом со скриптом
+# QML carousel lives next to the script
 CAROUSEL=""
 for cand in "$SCRIPT_DIR/carousel.qml" "$HOME/.config/hypr/scripts/carousel.qml"; do
   if [[ -f "$cand" ]]; then
@@ -46,8 +46,8 @@ for cand in "$SCRIPT_DIR/carousel.qml" "$HOME/.config/hypr/scripts/carousel.qml"
 done
 
 apply() {
-  # Lua-конфиг: V2-диспетчеры не резолвятся через hyprctl dispatch,
-  # поэтому сначала пробуем hl.plugin.wallswitcher.set через eval.
+  # Lua config: V2 dispatchers do not resolve via hyprctl dispatch,
+  # so try hl.plugin.wallswitcher.set via eval first.
   local esc="${1//\\/\\\\}"
   esc="${esc//\"/\\\"}"
   if hyprctl eval "hl.plugin.wallswitcher.set(\"$esc\")" >/dev/null 2>&1; then
@@ -56,7 +56,7 @@ apply() {
   hyprctl dispatch wallswitcher:set "$1"
 }
 
-# JS-строка для carousel-data.js
+# JS string for carousel-data.js
 js_string() {
   local s="$1"
   s="${s//\\/\\\\}"
@@ -65,7 +65,7 @@ js_string() {
   printf '"%s"' "$s"
 }
 
-# --- Единое меню: анимированная карусель (карточки едут и накладываются) ---
+# --- Unified menu: animated carousel (cards slide and overlap) ---
 QMLBIN=""
 for q in qml6 qml; do
   if command -v "$q" >/dev/null 2>&1; then
@@ -84,22 +84,22 @@ if [[ -n "$CAROUSEL" && -n "$QMLBIN" ]] && command -v script >/dev/null 2>&1; th
     done
     printf '];\n'
   } > "$data_file"
-  # qml6 глушит console.log в pipe — запускаем под pty через script(1),
-  # строки выглядят как "qml: SELECT:/путь".
+  # qml6 swallows console.log in a pipe — run under a pty via script(1),
+  # lines look like "qml: SELECT:/path".
   raw="$(script -qec "$QMLBIN $CAROUSEL" /dev/null 2>/dev/null | tr -d '\r' || true)"
   chosen="$(printf '%s' "$raw" | grep -E 'SELECT:' | tail -1 || true)"
-  [[ -z "$chosen" ]] && exit 0 # Esc / клик мимо = отмена
+  [[ -z "$chosen" ]] && exit 0 # Esc / click outside = cancel
   path="${chosen#*SELECT:}"
   if [[ -f "$path" ]]; then
     apply "$path"
     exit 0
   fi
-  echo "Не смог разобрать выбор: $chosen" >&2
+  echo "Could not parse selection: $chosen" >&2
   exit 1
 
 elif command -v wofi >/dev/null 2>&1; then
-  # Запасной вариант: сетка карточек без названий.
-  # Карточки без текста: `img:путь:text:` (пустой label), выбор парсим из пути.
+  # Fallback: card grid without names.
+  # Textless cards: `img:path:text:` (empty label), parse selection from the path.
   entries=""
   for f in "${FILES[@]}"; do
     entries+="img:${f}:text:"$'\n'
@@ -110,18 +110,18 @@ elif command -v wofi >/dev/null 2>&1; then
   [[ -n "$STYLE" ]] && args+=(--style "$STYLE")
   chosen="$(printf '%s' "$entries" | wofi "${args[@]}" || true)"
   [[ -z "$chosen" ]] && exit 0
-  # chosen = "img:/полный/путь:text:" → достаём путь
+  # chosen = "img:/full/path:text:" → extract the path
   path="${chosen#img:}"
   path="${path%%:text:*}"
   if [[ -f "$path" ]]; then
     apply "$path"
     exit 0
   fi
-  echo "Не смог разобрать выбор: $chosen" >&2
+  echo "Could not parse selection: $chosen" >&2
   exit 1
 
 elif command -v rofi >/dev/null 2>&1; then
-  # Карточки без названий: текст записи — пробел, на выходе индекс (-format i).
+  # Nameless cards: entry text is a space, index on output (-format i).
   rows=$(( (${#FILES[@]} + COLS - 1) / COLS ))
   entries=""
   for f in "${FILES[@]}"; do
@@ -134,11 +134,11 @@ elif command -v rofi >/dev/null 2>&1; then
     apply "${FILES[$idx]}"
     exit 0
   fi
-  echo "Неверный индекс: $idx" >&2
+  echo "Bad index: $idx" >&2
   exit 1
 
 else
-  echo "Нужен wofi или rofi: sudo pacman -S wofi / rofi" >&2
-  notify-send "wallswitcher" "Установи wofi или rofi для меню" 2>/dev/null || true
+  echo "Need wofi or rofi: sudo pacman -S wofi / rofi" >&2
+  notify-send "wallswitcher" "Install wofi or rofi for the menu" 2>/dev/null || true
   exit 1
 fi

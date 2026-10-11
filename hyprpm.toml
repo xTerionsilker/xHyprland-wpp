@@ -3,7 +3,7 @@ name = "xHyprland-wpp"
 authors = ["xterion"]
 
 [wallswitcher]
-description = "Удобная смена обоев из папки: next/prev/random + rofi/wofi меню с превью, авто-бэкенд swww/hyprpaper"
+description = "Easy wallpaper switching from a folder: next/prev/random + menu with previews, auto swww/hyprpaper backend"
 authors = ["xterion"]
 output = "wallswitcher.so"
 build = ["make all"]

@@ -1,3 +1,3 @@
-// xHyprland-wpp — список обоев для carousel.qml.
-// Перезаписывается скриптом wallmenu.sh при каждом открытии меню.
+// xHyprland-wpp — wallpaper list for carousel.qml.
+// Rewritten by wallmenu.sh every time the menu opens.
 var files = [];

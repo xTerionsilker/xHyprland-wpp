@@ -1,59 +1,59 @@
 # xHyprland-wpp — wallswitcher
 
-C++ плагин для Hyprland: удобная смена обоев из одной папки на все мониторы.
+C++ plugin for Hyprland: easy wallpaper switching from a single folder on all monitors.
 
-- `wallswitcher:next / prev / random` — листать по кругу
-- `wallswitcher:set <путь|имя|индекс>` — поставить конкретные
-- `wallswitcher:menu` — rofi/wofi меню **с превью**
-- `wallswitcher:current` — показать текущие в нотификации
-- Бэкенд **авто**: `swww` если демон запущен, иначе `hyprpaper`
+- `wallswitcher:next / prev / random` — cycle through the folder
+- `wallswitcher:set <path|name|index>` — set a specific one
+- `wallswitcher:menu` — animated carousel with previews
+- `wallswitcher:current` — show the current one in a notification
+- Backend **auto**: `swww` when its daemon runs, otherwise `hyprpaper`
 
-## Состав
+## Layout
 
 ```
-src/main.cpp            — плагин (dispatchers + конфиг + авто-бэкенд)
+src/main.cpp            — plugin (dispatchers + config + auto backend)
 src/version.hpp
-scripts/wallmenu.sh     — единое меню: QML-карусель, запасной вариант wofi/rofi
-carousel/carousel.qml   — анимированная карусель (PathView: карточки едут и накладываются)
-carousel/carousel-data.js — список обоев для карусели (генерируется при открытии)
-styles/wofi-wall.css    — тема карточек для запасного меню wofi
+scripts/wallmenu.sh     — unified menu: QML carousel, wofi/rofi fallback
+carousel/carousel.qml   — animated carousel (PathView: cards slide and overlap)
+carousel/carousel-data.js — wallpaper list for the carousel (generated on open)
+styles/wofi-wall.css    — card theme for the fallback wofi menu
 examples/hyprland.conf.example
 Makefile
 hyprpm.toml
 ```
 
-## Установка
+## Install
 
-### 1. Зависимости
+### 1. Dependencies
 
 ```bash
 # Arch
-sudo pacman -S hyprland hyprpaper swww rofi-wayland
-# или wofi вместо rofi:
-sudo pacman -S wofi
+sudo pacman -S hyprland hyprpaper wofi
+# or rofi instead of wofi:
+sudo pacman -S rofi
 ```
 
-Нужен ровно один бэкенд в автозапуске: либо `swww-daemon`, либо `hyprpaper`.
+Exactly one backend must autostart: either `swww-daemon` or `hyprpaper`.
 
-### 2. Сборка вручную
+### 2. Manual build
 
 ```bash
 make
 hyprctl plugin load "$PWD/wallswitcher.so"
 ```
 
-Пересборка после обновления Hyprland обязательна (иначе будет `Version mismatch`).
+Rebuilding after every Hyprland update is mandatory (otherwise `Version mismatch`).
 
-### 3. Через hyprpm
+### 3. Via hyprpm
 
 ```bash
 hyprpm add https://github.com/<you>/xHyprland-wpp
 hyprpm enable wallswitcher
 ```
 
-### 4. Меню-скрипт
+### 4. Menu script
 
-Без него `wallswitcher:menu` покажет ошибку:
+Without it `wallswitcher:menu` shows an error:
 
 ```bash
 mkdir -p ~/.config/hypr/scripts
@@ -61,14 +61,15 @@ cp scripts/wallmenu.sh carousel/carousel.qml styles/wofi-wall.css ~/.config/hypr
 chmod +x ~/.config/hypr/scripts/wallmenu.sh
 ```
 
-Единое меню — анимированная карусель (`carousel/carousel.qml`, Qt6 `qml6`,
-без новых зависимостей): карточки идут друг за другом, `←/→` сдвигают ленту
-с анимацией (соседние меньше и уходят под центральную), клик — подсветить,
-двойной клик / Enter — поставить, Esc / клик мимо — отмена. Выбор возвращается
-в скрипт через `SELECT:` и ставится через плагин. Если `qml6`/`script` нет —
-запасной вариант: сетка wofi/rofi без названий.
+The unified menu is an animated carousel (`carousel/carousel.qml`, Qt6 `qml6`,
+no new dependencies): cards go one after another, `←/→` slide the strip
+with animation (neighbors shrink and slide under the centered one), click highlights,
+double-click / Enter applies, Esc / click outside cancels. `R` (or the round button)
+spins a roulette: smooth spin-up, 3 laps, smooth slowdown on a random wallpaper
+without applying it. The selection returns to the script via `SELECT:` and is
+applied through the plugin. Without `qml6`/`script` — fallback: nameless wofi/rofi grid.
 
-## Конфиг (`hyprland.conf`)
+## Config (`hyprland.conf`)
 
 ```ini
 plugin:wallswitcher:folder = ~/Pictures/Wallpapers
@@ -82,29 +83,26 @@ plugin:wallswitcher:notify = true
 plugin:wallswitcher:menu_command = auto
 
 exec-once = swww-daemon
-# или: exec-once = hyprpaper
+# or: exec-once = hyprpaper
 
-bind = SUPER, W, wallswitcher:next
-bind = SUPER SHIFT, W, wallswitcher:prev
-bind = SUPER CTRL, W, wallswitcher:random
-bind = SUPER ALT, W, wallswitcher:menu
+bind = SUPER SHIFT, W, wallswitcher:menu
 ```
 
-Полный пример: `examples/hyprland.conf.example`.
+Full example: `examples/hyprland.conf.example`.
 
-## Как это работает
+## How it works
 
-- Сканирует папку (`jpg/jpeg/png/webp/bmp/gif/tiff/jxl/avif`), сортирует по имени.
-- Состояние (текущие обои) — `~/.cache/xHyprland-wpp/current.txt`, поэтому `next/prev` ходят по кругу даже после рестарта.
-- `swww`: `swww img '<файл>' --transition-type ...`
-- `hyprpaper` (новые версии): `hyprctl hyprpaper wallpaper ',<файл>,<fit>'`, с fallback на старый `reload` для совместимости.
-- Команды выполняются в отдельном потоке, композит не блокируется.
-- `menu` запускает `wallmenu.sh` с `WALL_DIR` из конфига: QML-карусель
-  (`carousel.qml`), выбор — `SELECT:путь` → `hyprctl dispatch wallswitcher:set`.
-  Запасной вариант без `qml6`: сетка wofi (`img:путь:text:` + `wofi-wall.css`)
-  или rofi (`icon` + `-format i`).
+- Scans the folder (`jpg/jpeg/png/webp/bmp/gif/tiff/jxl/avif`), sorts by name.
+- State (current wallpaper) lives in `~/.cache/xHyprland-wpp/current.txt`, so `next/prev` wrap around even after restart.
+- `swww`: `swww img '<file>' --transition-type ...`
+- `hyprpaper` (new versions): `hyprctl hyprpaper wallpaper ',<file>,<fit>'`, with fallback to the old `reload` for compatibility.
+- Commands run on a detached thread, the compositor never blocks.
+- `menu` runs `wallmenu.sh` with `WALL_DIR` from the config: QML carousel
+  (`carousel.qml`), selection as `SELECT:path` → `hyprctl dispatch wallswitcher:set`.
+  Fallback without `qml6`: wofi grid (`img:path:text:` + `wofi-wall.css`)
+  or rofi (`icon` + `-format i`).
 
-## Ручные команды
+## Manual commands
 
 ```bash
 hyprctl dispatch wallswitcher:next
@@ -117,7 +115,10 @@ hyprctl dispatch wallswitcher:menu
 hyprctl dispatch wallswitcher:current
 ```
 
-## Ограничения (честно)
+Note: under the Lua config, plain `hyprctl dispatch wallswitcher:...` may not resolve
+(V2 dispatchers); use `hyprctl eval 'hl.plugin.wallswitcher.next()'` instead.
 
-- Одна папка на все мониторы — так и просили. Разные обои на моники не поддерживаются.
-- Это именно нативный `.so` плагин: его надо пересобирать под версию Hyprland тем же компилятором. Если хочешь «поставил и забыл» — скрипт `wallmenu.sh` работает и без плагина.
+## Limits (honest)
+
+- One folder for all monitors. Per-monitor wallpapers are not supported.
+- This is a native `.so` plugin: it must be rebuilt for your Hyprland version with the same compiler. If you want "install and forget" — `wallmenu.sh` works without the plugin too.
