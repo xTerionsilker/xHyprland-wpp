@@ -1,0 +1,50 @@
+/* xHyprland-wpp — карточки обоев для wofi.
+ * Используется скриптом wallmenu.sh через `wofi --style ...`.
+ * Текст записей пустой (только превью), поэтому #text просто схлопываем. */
+
+window {
+    background-color: rgba(18, 20, 28, 0.96);
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+#outer-box {
+    padding: 14px;
+}
+
+#scroll {
+    background-color: transparent;
+    border: none;
+}
+
+#inner-box {
+    background-color: transparent;
+    padding: 6px;
+}
+
+#entry {
+    background-color: rgba(255, 255, 255, 0.04);
+    border-radius: 14px;
+    padding: 10px;
+    margin: 6px;
+    border: 1px solid transparent;
+}
+
+#entry:selected {
+    background-color: rgba(130, 150, 255, 0.22);
+    border: 1px solid rgba(150, 170, 255, 0.55);
+    outline: none;
+}
+
+#img {
+    background-color: transparent;
+}
+
+#text {
+    font-size: 0px;
+    min-height: 0px;
+    margin: 0px;
+    padding: 0px;
+    color: transparent;
+    background-color: transparent;
+}

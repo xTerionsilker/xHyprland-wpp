@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
-# xHyprland-wpp — меню выбора обоев с превью (rofi / wofi)
+# xHyprland-wpp — меню выбора обоев: сетка карточек-превью БЕЗ названий файлов.
 # Вызывается плагином через `wallswitcher:menu`, но можно запускать и вручную.
-# Env: WALL_DIR (передаёт плагин), иначе ~/Pictures/Wallpapers
+# Env:
+#   WALL_DIR      — папка с обоями (передаёт плагин), иначе ~/Pictures/Wallpapers
+#   WALL_COLS     — колонок в сетке (по умолчанию 3)
+#   WALL_IMG_SIZE — размер превью в px для wofi (по умолчанию 192)
 set -euo pipefail
 
 WALL_DIR="${WALL_DIR:-$HOME/Pictures/Wallpapers}"
 # Раскрыть ~ вручную на случай WALL_DIR="~/..."
 WALL_DIR="${WALL_DIR/#\~/$HOME}"
+COLS="${WALL_COLS:-3}"
+IMG_SIZE="${WALL_IMG_SIZE:-192}"
 
 if [[ ! -d "$WALL_DIR" ]]; then
   notify-send "wallswitcher" "Папка не найдена: $WALL_DIR" 2>/dev/null || true
@@ -22,6 +27,16 @@ if [[ ${#FILES[@]} -eq 0 ]]; then
   exit 1
 fi
 
+# CSS с карточками лежит рядом со скриптом
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
+STYLE=""
+for cand in "$SCRIPT_DIR/wofi-wall.css" "$HOME/.config/hypr/scripts/wofi-wall.css"; do
+  if [[ -f "$cand" ]]; then
+    STYLE="$cand"
+    break
+  fi
+done
+
 apply() {
   # Lua-конфиг: V2-диспетчеры не резолвятся через hyprctl dispatch,
   # поэтому сначала пробуем hl.plugin.wallswitcher.set через eval.
@@ -33,53 +48,47 @@ apply() {
   hyprctl dispatch wallswitcher:set "$1"
 }
 
-if command -v rofi >/dev/null 2>&1; then
-  # rofi: basename + иконка-превью через \0icon\x1f
+if command -v wofi >/dev/null 2>&1; then
+  # Карточки без текста: `img:путь:text:` (пустой label), выбор парсим из пути.
   entries=""
   for f in "${FILES[@]}"; do
-    base="$(basename "$f")"
-    entries+="${base}"$'\x00'"icon"$'\x1f'"${f}"$'\n'
+    entries+="img:${f}:text:"$'\n'
   done
-  chosen="$(printf '%s' "$entries" | rofi -dmenu -i -show-icons -p "Wallpaper" -theme-str 'element-icon{size:64px;}' || true)"
-  # rofi возвращает только basename — найти полный путь
+  args=(--show dmenu --allow-images --columns "$COLS" --hide-search
+        --width 70% --height 60% --cache-file /dev/null
+        --define="image_size=$IMG_SIZE" --prompt "")
+  [[ -n "$STYLE" ]] && args+=(--style "$STYLE")
+  chosen="$(printf '%s' "$entries" | wofi "${args[@]}" || true)"
   [[ -z "$chosen" ]] && exit 0
-  for f in "${FILES[@]}"; do
-    if [[ "$(basename "$f")" == "$chosen" ]]; then
-      apply "$f"
-      exit 0
-    fi
-  done
-  echo "Не найдено: $chosen" >&2
-  exit 1
-
-elif command -v wofi >/dev/null 2>&1; then
-  # wofi с картинками: формат img:/path:text:name
-  entries=""
-  for f in "${FILES[@]}"; do
-    base="$(basename "$f")"
-    entries+="img:${f}:text:${base}"$'\n'
-  done
-  chosen="$(printf '%s' "$entries" | wofi --show dmenu --allow-images -p "Wallpaper" || true)"
-  [[ -z "$chosen" ]] && exit 0
-  # wofi возвращает исходную строку — вытащить text: / img:
-  name="${chosen##*:text:}"
-  [[ "$name" == "$chosen" ]] && name="$chosen"
-  for f in "${FILES[@]}"; do
-    if [[ "$(basename "$f")" == "$name" ]] || [[ "$f" == "$chosen" ]] || [[ "img:${f}:text:$(basename "$f")" == "$chosen" ]]; then
-      apply "$f"
-      exit 0
-    fi
-  done
-  # fallback: если wofi вернул просто имя
-  if [[ -f "$WALL_DIR/$chosen" ]]; then
-    apply "$WALL_DIR/$chosen"
+  # chosen = "img:/полный/путь:text:" → достаём путь
+  path="${chosen#img:}"
+  path="${path%%:text:*}"
+  if [[ -f "$path" ]]; then
+    apply "$path"
     exit 0
   fi
-  echo "Не найдено: $chosen" >&2
+  echo "Не смог разобрать выбор: $chosen" >&2
+  exit 1
+
+elif command -v rofi >/dev/null 2>&1; then
+  # Карточки без названий: текст записи — пробел, на выходе индекс (-format i).
+  rows=$(( (${#FILES[@]} + COLS - 1) / COLS ))
+  entries=""
+  for f in "${FILES[@]}"; do
+    entries+=" "$'\x00'"icon"$'\x1f'"${f}"$'\n'
+  done
+  idx="$(printf '%s' "$entries" | rofi -dmenu -show-icons -format i -p " " \
+    -theme-str "listview {columns: $COLS; lines: $rows;} element {orientation: vertical; padding: 8px;} element-icon {size: 180px;} element-text {enabled: false;}" || true)"
+  [[ -z "$idx" ]] && exit 0
+  if [[ "$idx" =~ ^[0-9]+$ ]] && (( idx >= 0 && idx < ${#FILES[@]} )); then
+    apply "${FILES[$idx]}"
+    exit 0
+  fi
+  echo "Неверный индекс: $idx" >&2
   exit 1
 
 else
-  echo "Нужен rofi или wofi: sudo pacman -S rofi-wayland / wofi" >&2
-  notify-send "wallswitcher" "Установи rofi или wofi для меню" 2>/dev/null || true
+  echo "Нужен wofi или rofi: sudo pacman -S wofi / rofi" >&2
+  notify-send "wallswitcher" "Установи wofi или rofi для меню" 2>/dev/null || true
   exit 1
 fi

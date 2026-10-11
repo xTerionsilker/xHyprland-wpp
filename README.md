@@ -13,7 +13,8 @@ C++ плагин для Hyprland: удобная смена обоев из од
 ```
 src/main.cpp            — плагин (dispatchers + конфиг + авто-бэкенд)
 src/version.hpp
-scripts/wallmenu.sh     — меню с превью для rofi/wofi
+scripts/wallmenu.sh     — меню-карточки с превью для wofi/rofi
+styles/wofi-wall.css    — тема карточек для wofi
 examples/hyprland.conf.example
 Makefile
 hyprpm.toml
@@ -54,9 +55,12 @@ hyprpm enable wallswitcher
 
 ```bash
 mkdir -p ~/.config/hypr/scripts
-cp scripts/wallmenu.sh ~/.config/hypr/scripts/wallmenu.sh
+cp scripts/wallmenu.sh styles/wofi-wall.css ~/.config/hypr/scripts/
 chmod +x ~/.config/hypr/scripts/wallmenu.sh
 ```
+
+Меню — сетка карточек-превью без названий файлов (3 колонки, `wofi-wall.css`).
+Размер превью и сетка настраиваются через env: `WALL_COLS=4 WALL_IMG_SIZE=256`.
 
 ## Конфиг (`hyprland.conf`)
 
@@ -89,7 +93,10 @@ bind = SUPER ALT, W, wallswitcher:menu
 - `swww`: `swww img '<файл>' --transition-type ...`
 - `hyprpaper` (новые версии): `hyprctl hyprpaper wallpaper ',<файл>,<fit>'`, с fallback на старый `reload` для совместимости.
 - Команды выполняются в отдельном потоке, композит не блокируется.
-- `menu` запускает `wallmenu.sh` с `WALL_DIR` из конфига. Rofi показывает превью через `icon`, wofi через `img:...:text:...`. Выбор вызывает обратно `hyprctl dispatch wallswitcher:set`.
+- `menu` запускает `wallmenu.sh` с `WALL_DIR` из конфига: сетка карточек-превью
+  без названий (`img:путь:text:` + `wofi-wall.css`). Rofi показывает превью через `icon`.
+  Выбор возвращается путём (wofi) или индексом (`rofi -format i`) и вызывает обратно
+  `hyprctl dispatch wallswitcher:set`.
 
 ## Ручные команды
 
