@@ -36,6 +36,14 @@ for cand in "$SCRIPT_DIR/wofi-wall.css" "$HOME/.config/hypr/scripts/wofi-wall.cs
     break
   fi
 done
+# QML-карусель лежит рядом со скриптом
+CAROUSEL=""
+for cand in "$SCRIPT_DIR/carousel.qml" "$HOME/.config/hypr/scripts/carousel.qml"; do
+  if [[ -f "$cand" ]]; then
+    CAROUSEL="$cand"
+    break
+  fi
+done
 
 apply() {
   # Lua-конфиг: V2-диспетчеры не резолвятся через hyprctl dispatch,
@@ -48,7 +56,49 @@ apply() {
   hyprctl dispatch wallswitcher:set "$1"
 }
 
-if command -v wofi >/dev/null 2>&1; then
+# JS-строка для carousel-data.js
+js_string() {
+  local s="$1"
+  s="${s//\\/\\\\}"
+  s="${s//\"/\\\"}"
+  s="${s//$'\n'/ }"
+  printf '"%s"' "$s"
+}
+
+# --- Единое меню: анимированная карусель (карточки едут и накладываются) ---
+QMLBIN=""
+for q in qml6 qml; do
+  if command -v "$q" >/dev/null 2>&1; then
+    QMLBIN="$q"
+    break
+  fi
+done
+if [[ -n "$CAROUSEL" && -n "$QMLBIN" ]] && command -v script >/dev/null 2>&1; then
+  data_file="$(dirname -- "$CAROUSEL")/carousel-data.js"
+  {
+    printf 'var files = ['
+    first=1
+    for f in "${FILES[@]}"; do
+      (( first )) && first=0 || printf ', '
+      js_string "$f"
+    done
+    printf '];\n'
+  } > "$data_file"
+  # qml6 глушит console.log в pipe — запускаем под pty через script(1),
+  # строки выглядят как "qml: SELECT:/путь".
+  raw="$(script -qec "$QMLBIN $CAROUSEL" /dev/null 2>/dev/null | tr -d '\r' || true)"
+  chosen="$(printf '%s' "$raw" | grep -E 'SELECT:' | tail -1 || true)"
+  [[ -z "$chosen" ]] && exit 0 # Esc / клик мимо = отмена
+  path="${chosen#*SELECT:}"
+  if [[ -f "$path" ]]; then
+    apply "$path"
+    exit 0
+  fi
+  echo "Не смог разобрать выбор: $chosen" >&2
+  exit 1
+
+elif command -v wofi >/dev/null 2>&1; then
+  # Запасной вариант: сетка карточек без названий.
   # Карточки без текста: `img:путь:text:` (пустой label), выбор парсим из пути.
   entries=""
   for f in "${FILES[@]}"; do
@@ -78,7 +128,7 @@ elif command -v rofi >/dev/null 2>&1; then
     entries+=" "$'\x00'"icon"$'\x1f'"${f}"$'\n'
   done
   idx="$(printf '%s' "$entries" | rofi -dmenu -show-icons -format i -p " " \
-    -theme-str "listview {columns: $COLS; lines: $rows;} element {orientation: vertical; padding: 8px;} element-icon {size: 180px;} element-text {enabled: false;}" || true)"
+    -theme-str "window {border-radius: 42px; background-color: #0e0e10f7; border: 1px solid #ffffff24;} listview {columns: $COLS; lines: $rows;} element {orientation: vertical; padding: 8px; border-radius: 22px;} element-icon {size: 180px;} element-text {enabled: false;} element selected.normal {background-color: #ffffff29; border: 1px solid #ffffff73; border-radius: 22px;}" || true)"
   [[ -z "$idx" ]] && exit 0
   if [[ "$idx" =~ ^[0-9]+$ ]] && (( idx >= 0 && idx < ${#FILES[@]} )); then
     apply "${FILES[$idx]}"

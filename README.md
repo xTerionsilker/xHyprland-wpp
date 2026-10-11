@@ -13,8 +13,10 @@ C++ плагин для Hyprland: удобная смена обоев из од
 ```
 src/main.cpp            — плагин (dispatchers + конфиг + авто-бэкенд)
 src/version.hpp
-scripts/wallmenu.sh     — меню-карточки с превью для wofi/rofi
-styles/wofi-wall.css    — тема карточек для wofi
+scripts/wallmenu.sh     — единое меню: QML-карусель, запасной вариант wofi/rofi
+carousel/carousel.qml   — анимированная карусель (PathView: карточки едут и накладываются)
+carousel/carousel-data.js — список обоев для карусели (генерируется при открытии)
+styles/wofi-wall.css    — тема карточек для запасного меню wofi
 examples/hyprland.conf.example
 Makefile
 hyprpm.toml
@@ -55,12 +57,16 @@ hyprpm enable wallswitcher
 
 ```bash
 mkdir -p ~/.config/hypr/scripts
-cp scripts/wallmenu.sh styles/wofi-wall.css ~/.config/hypr/scripts/
+cp scripts/wallmenu.sh carousel/carousel.qml styles/wofi-wall.css ~/.config/hypr/scripts/
 chmod +x ~/.config/hypr/scripts/wallmenu.sh
 ```
 
-Меню — сетка карточек-превью без названий файлов (3 колонки, `wofi-wall.css`).
-Размер превью и сетка настраиваются через env: `WALL_COLS=4 WALL_IMG_SIZE=256`.
+Единое меню — анимированная карусель (`carousel/carousel.qml`, Qt6 `qml6`,
+без новых зависимостей): карточки идут друг за другом, `←/→` сдвигают ленту
+с анимацией (соседние меньше и уходят под центральную), клик — подсветить,
+двойной клик / Enter — поставить, Esc / клик мимо — отмена. Выбор возвращается
+в скрипт через `SELECT:` и ставится через плагин. Если `qml6`/`script` нет —
+запасной вариант: сетка wofi/rofi без названий.
 
 ## Конфиг (`hyprland.conf`)
 
@@ -93,10 +99,10 @@ bind = SUPER ALT, W, wallswitcher:menu
 - `swww`: `swww img '<файл>' --transition-type ...`
 - `hyprpaper` (новые версии): `hyprctl hyprpaper wallpaper ',<файл>,<fit>'`, с fallback на старый `reload` для совместимости.
 - Команды выполняются в отдельном потоке, композит не блокируется.
-- `menu` запускает `wallmenu.sh` с `WALL_DIR` из конфига: сетка карточек-превью
-  без названий (`img:путь:text:` + `wofi-wall.css`). Rofi показывает превью через `icon`.
-  Выбор возвращается путём (wofi) или индексом (`rofi -format i`) и вызывает обратно
-  `hyprctl dispatch wallswitcher:set`.
+- `menu` запускает `wallmenu.sh` с `WALL_DIR` из конфига: QML-карусель
+  (`carousel.qml`), выбор — `SELECT:путь` → `hyprctl dispatch wallswitcher:set`.
+  Запасной вариант без `qml6`: сетка wofi (`img:путь:text:` + `wofi-wall.css`)
+  или rofi (`icon` + `-format i`).
 
 ## Ручные команды
 
