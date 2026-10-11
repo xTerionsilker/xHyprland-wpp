@@ -152,13 +152,15 @@ SDispatchResult onCurrentImpl(std::string) {
 }
 
 SDispatchResult onInfoImpl(std::string) {
-    auto walls = listWallpapers();
+    auto grouped = listGrouped();
+    auto walls   = grouped.all;
     if (walls.empty()) {
         notify("folder empty or not found: " + cfgFolder(), true);
         return {.passEvent = false, .success = false, .error = "wallpaper folder empty"};
     }
     int cur = indexOf(walls, loadCurrent());
-    std::string msg = std::to_string(walls.size()) + " wallpapers, backend=" + effectiveBackend();
+    std::string msg = std::to_string(walls.size()) + " wallpapers (" + std::to_string(grouped.photos.size()) + " photos, " +
+        std::to_string(grouped.videos.size()) + " videos, " + std::to_string(grouped.gifs.size()) + " gifs), backend=" + effectiveBackend();
     if (cur >= 0)
         msg += ", current " + std::to_string(cur + 1) + "/" + std::to_string(walls.size()) + ": " + baseName(walls[(size_t)cur]);
     else
@@ -191,10 +193,11 @@ std::string resolveMenuCmd() {
                     if (fs::exists(c, ec))
                         return shellQuote(c);
                 } else {
-                    // check presence in PATH
-                    int rc = ::system(("command -v " + c + " >/dev/null 2>&1").c_str());
-                    if (rc == 0)
-                        return c;
+                    // check presence in PATH (fork-free: see commandExists)
+                    try {
+                        if (commandExists(c))
+                            return c;
+                    } catch (...) {}
                 }
             } catch (...) {}
         }

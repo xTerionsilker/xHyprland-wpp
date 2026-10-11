@@ -3,7 +3,7 @@ name = "xHyprland-wpp"
 authors = ["xterion"]
 
 [wallswitcher]
-description = "Easy wallpaper switching from a folder: next/prev/random + menu with previews, auto swww/hyprpaper backend"
+description = "Easy wallpaper switching from a folder: photos/videos/gifs, next/prev/random + menu with previews, swww/hyprpaper + mpvpaper backends"
 authors = ["xterion"]
 output = "wallswitcher.so"
 build = ["make all"]

@@ -18,3 +18,4 @@ extern SP<Config::Values::CIntValue>    C_FPS;        // swww --transition-fps
 extern SP<Config::Values::CBoolValue>   C_RECURSIVE;  // scan subfolders
 extern SP<Config::Values::CBoolValue>   C_NOTIFY;     // show notifications
 extern SP<Config::Values::CStringValue> C_MENU_CMD;   // auto | custom shell command
+extern SP<Config::Values::CStringValue> C_MPV_OPTS;   // mpvpaper -o options for video/gif

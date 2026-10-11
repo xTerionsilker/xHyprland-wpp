@@ -18,3 +18,14 @@ std::string validatedFit() {
     } catch (...) {}
     return "cover";
 }
+
+std::string cfgMpvOpts() {
+    try {
+        if (C_MPV_OPTS) {
+            std::string o = trim(C_MPV_OPTS->value());
+            if (!o.empty())
+                return o;
+        }
+    } catch (...) {}
+    return "no-audio loop";
+}
