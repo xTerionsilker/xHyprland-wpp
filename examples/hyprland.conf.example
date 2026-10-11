@@ -1,0 +1,39 @@
+# xHyprland-wpp — пример для hyprland.conf
+# 1. Плагин (выбери один способ):
+#   через hyprpm:
+#     hyprpm add https://github.com/<you>/xHyprland-wpp
+#     hyprpm enable wallswitcher
+#   вручную:
+#     plugin = /path/to/wallswitcher.so
+
+# 2. Скрипт меню (нужен для wallswitcher:menu):
+#   mkdir -p ~/.config/hypr/scripts
+#   cp scripts/wallmenu.sh ~/.config/hypr/scripts/wallmenu.sh
+#   chmod +x ~/.config/hypr/scripts/wallmenu.sh
+#   # опционально для запуска по имени:
+#   # sudo cp scripts/wallmenu.sh /usr/local/bin/xhyprland-wpp-menu
+
+# 3. Настройки плагина (одна папка на все мониторы):
+plugin:wallswitcher:folder = ~/Pictures/Wallpapers
+plugin:wallswitcher:backend = auto          # auto | swww | hyprpaper
+plugin:wallswitcher:fit_mode = cover        # для hyprpaper: cover|contain|tile|fill
+plugin:wallswitcher:transition_type = grow   # для swww: simple|fade|left|right|top|bottom|wipe|wave|grow|center|any|outer|random
+plugin:wallswitcher:transition_duration = 2.0
+plugin:wallswitcher:transition_fps = 60
+plugin:wallswitcher:recursive = false
+plugin:wallswitcher:notify = true
+plugin:wallswitcher:menu_command = auto      # auto или своя команда
+
+# 4. Бэкенд: запусти ОДИН из них при старте:
+# exec-once = swww-daemon
+# exec-once = hyprpaper
+
+# 5. Бинды:
+bind = SUPER, W, wallswitcher:next
+bind = SUPER SHIFT, W, wallswitcher:prev
+bind = SUPER CTRL, W, wallswitcher:random
+bind = SUPER ALT, W, wallswitcher:menu
+# прямой выбор:
+# bind = SUPER, N, wallswitcher:set, /home/user/Pictures/Wallpapers/night.jpg
+# текущий в нотификацию:
+# bind = SUPER SHIFT, N, wallswitcher:current

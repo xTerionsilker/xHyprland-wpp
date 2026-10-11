@@ -1,28 +1,23 @@
-PLUGIN_NAME = xHyprland-wpp
+CXX ?= g++
+TARGET = wallswitcher.so
+SRC = src/main.cpp
 
-# Else exist specifically for clang
-ifeq ($(CXX),g++)
-    EXTRA_FLAGS = --no-gnu-unique
-else
-    EXTRA_FLAGS =
+# Флаги для Hyprland-плагина: shared, PIC, C++23
+CXXFLAGS = -shared -fPIC --no-gnu-unique -std=c++23 -O2 -Wall -Wextra
+INCLUDES = -I/usr/include/hyprland
+
+# При сборке через hyprpm заголовки уже лежат рядом, подхватим pkg-config если есть
+PKG_CFLAGS := $(shell pkg-config --cflags hyprland 2>/dev/null)
+ifneq ($(PKG_CFLAGS),)
+  INCLUDES = $(PKG_CFLAGS)
 endif
 
-CXXFLAGS ?= -O2
-CXXFLAGS += -shared -fPIC -std=c++2b $(EXTRA_FLAGS)
+all: $(TARGET)
 
-SRC = src/main.cpp
-OUT = $(PLUGIN_NAME).so
-
-PKGS = pixman-1 libdrm hyprland pangocairo libinput libudev wayland-server xkbcommon
-
-all:
-	$(CXX) $(CXXFLAGS) $(LDFLAGS) $(SRC) -o $(OUT) `pkg-config --cflags $(PKGS)`
+$(TARGET): $(SRC) src/version.hpp
+	$(CXX) $(CXXFLAGS) $(INCLUDES) $(SRC) -o $(TARGET)
 
 clean:
-	rm -f ./$(OUT)
+	rm -f $(TARGET)
 
-install: all
-	mkdir -p $(HOME)/.local/share/hyprload/plugins/bin
-	cp $(OUT) $(HOME)/.local/share/hyprload/plugins/bin/
-
-.PHONY: all clean install
+.PHONY: all clean

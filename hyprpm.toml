@@ -2,10 +2,8 @@
 name = "xHyprland-wpp"
 authors = ["xterion"]
 
-[xHyprland-wpp]
-description = "Wallpaper plugin for Hyprland"
+[wallswitcher]
+description = "Удобная смена обоев из папки: next/prev/random + rofi/wofi меню с превью, авто-бэкенд swww/hyprpaper"
 authors = ["xterion"]
-output = "xHyprland-wpp.so"
-build = [
-    "make all",
-]
+output = "wallswitcher.so"
+build = ["make all"]
