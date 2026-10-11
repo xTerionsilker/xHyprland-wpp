@@ -52,10 +52,86 @@ Window {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 30
         anchors.horizontalCenter: parent.horizontalCenter
-        text: "← →  листать   •   Enter — поставить   •   Esc — отмена"
+        text: "← →  листать   •   R — рулетка   •   Enter — поставить   •   Esc — отмена"
         color: "#ffffff"
         opacity: 0.55
         font.pixelSize: 16
+    }
+
+    // Круглая кнопка рулетки справа снизу
+    Rectangle {
+        anchors.right: parent.right
+        anchors.rightMargin: 36
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 24
+        width: 54
+        height: 54
+        radius: 27
+        color: "#1c1c20"
+        border.width: 1
+        border.color: "#5affffff"
+        Text {
+            anchors.centerIn: parent
+            text: "R"
+            color: "#ffffff"
+            font.pixelSize: 22
+            font.bold: true
+        }
+        MouseArea {
+            anchors.fill: parent
+            onClicked: startRoulette()
+        }
+    }
+
+    // Рулетка: плавный разгон, 3 круга, плавное замедление на случайных.
+    // Ничего не применяет — только доводит подсветку (Enter — поставить).
+    property bool spinning: false
+    property int spinTotal: 0
+    property int spinDone: 0
+    Timer {
+        id: spinTimer
+        repeat: true
+        interval: 240
+        onTriggered: {
+            view.incrementCurrentIndex();
+            spinDone++;
+            if (spinDone >= spinTotal) {
+                spinTimer.stop();
+                spinning = false;
+                if (smokeRoulette) {
+                    console.log("ROULETTE landed=" + view.currentIndex + " steps=" + spinDone);
+                    Qt.quit();
+                }
+                return;
+            }
+            var p = spinDone / spinTotal;
+            var iv;
+            if (p < 0.3)
+                iv = 240 + (50 - 240) * (p / 0.3); // разгон
+            else if (p < 0.7)
+                iv = 50; // крейсерская
+            else
+                iv = 50 + (320 - 50) * ((p - 0.7) / 0.3); // торможение
+            spinTimer.interval = Math.round(iv);
+        }
+    }
+
+    function startRoulette() {
+        if (spinning || wallModel.count < 2)
+            return;
+        var n = wallModel.count;
+        spinTotal = 3 * n + Math.floor(Math.random() * n);
+        spinDone = 0;
+        spinning = true;
+        spinTimer.interval = 240;
+        spinTimer.start();
+    }
+
+    function stopSpin() {
+        if (spinning) {
+            spinTimer.stop();
+            spinning = false;
+        }
     }
 
     PathView {
@@ -108,13 +184,30 @@ Window {
             }
         }
 
-        Keys.onLeftPressed: decrementCurrentIndex()
-        Keys.onRightPressed: incrementCurrentIndex()
-        Keys.onReturnPressed: confirm(view.currentIndex)
-        Keys.onEnterPressed: confirm(view.currentIndex)
+        Keys.onLeftPressed: {
+            stopSpin();
+            decrementCurrentIndex();
+        }
+        Keys.onRightPressed: {
+            stopSpin();
+            incrementCurrentIndex();
+        }
+        Keys.onReturnPressed: {
+            stopSpin();
+            confirm(view.currentIndex);
+        }
+        Keys.onEnterPressed: {
+            stopSpin();
+            confirm(view.currentIndex);
+        }
         Keys.onEscapePressed: {
+            stopSpin();
             console.log("CANCEL");
             Qt.quit();
+        }
+        Keys.onPressed: {
+            if (event.key === Qt.Key_R)
+                startRoulette();
         }
     }
 
@@ -167,6 +260,7 @@ Window {
     }
 
     property int selectIndex: -1
+    property bool smokeRoulette: false
     Timer {
         id: selectTimer
         interval: 500
@@ -191,5 +285,8 @@ Window {
             selectIndex = parseInt(args[selPos + 1], 10);
             selectTimer.start();
         }
+        smokeRoulette = args.indexOf("--smoke-roulette") !== -1;
+        if (smokeRoulette)
+            startRoulette();
     }
 }
