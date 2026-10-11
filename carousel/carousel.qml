@@ -18,6 +18,19 @@ Window {
     property int cardW: 440
     property int cardH: 270
 
+    // Часы анимации появления: 0 → растёт по 0.016 каждые 16мс
+    property real enterClock: 0
+    Timer {
+        id: enterTimer
+        interval: 16
+        repeat: true
+        onTriggered: {
+            enterClock += 0.016;
+            if (enterClock > 1.6)
+                enterTimer.stop();
+        }
+    }
+
     ListModel {
         id: wallModel
     }
@@ -217,8 +230,11 @@ Window {
             id: card
             width: root.cardW
             height: root.cardH
-            scale: PathView.cardScale
-            opacity: PathView.cardOpacity
+            // Появление: центр первым, пары ±k одновременно (задержка по удалению от текущего)
+            property real enterP: Math.max(0, Math.min(1, (enterClock - Math.abs(index - view.currentIndex) * 0.12) / 0.4))
+            property real enterE: 1 - Math.pow(1 - enterP, 3)
+            scale: PathView.cardScale * (0.5 + 0.5 * enterE)
+            opacity: PathView.cardOpacity * enterE
             visible: PathView.onPath
             z: PathView.isCurrentItem ? 5 : 0
             Rectangle {
@@ -270,6 +286,7 @@ Window {
 
     Component.onCompleted: {
         requestActivate();
+        enterTimer.start();
         var files = WallData.files;
         for (var i = 0; i < files.length; ++i)
             wallModel.append({
