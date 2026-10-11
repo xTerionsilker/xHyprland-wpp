@@ -44,7 +44,7 @@ If unload fails because the plugin is not loaded, continue with rebuild + load.
 
 - Commit only when explicitly asked. Messages in English. Never `git push`.
 - Local install paths (user's machine): plugin `~/.config/hypr/plugins/wallswitcher.so`,
-  menu files `~/.config/hypr/scripts/` (`wallmenu.sh`, `carousel.qml`, `wofi-wall.css`),
+  menu files `~/.config/hypr/scripts/` (`wallmenu.sh`, `carousel/*.qml` + `WallUtils.js`, `wofi-wall.css`),
   alias `~/.local/bin/xhyprland-wpp-menu`. Keep `README.md` install section in sync.
 
 ## What this is
@@ -55,7 +55,12 @@ If unload fails because the plugin is not loaded, continue with rebuild + load.
   the compositor (see rules below).
 - `scripts/wallmenu.sh` — the single unified menu. Tries QML carousel first,
   falls back to wofi grid, then rofi. Parses `SELECT:` lines from stdout.
-- `carousel/carousel.qml` — animated PathView carousel (QtQuick, run with `qml6`).
+- `carousel/carousel.qml` — state machine (models, groups, roulette, PathView,
+  smoke wiring). Presentational pieces live next to it, one component per file:
+  `Backdrop` / `Header` / `Caption` / `Filmstrip` / `WallpaperCard` / `HintBar` /
+  `RouletteButton` (state in via props, events out via signals) + `WallUtils.js`
+  (pure helpers, `.pragma library`). Install requires ALL of them side by side —
+  sibling imports resolve relative to `carousel.qml`, `wallmenu.sh` needs no change.
   Data via `carousel-data.js` (`var files = [...]`), rewritten by the script each launch.
 - `styles/wofi-wall.css` — theme for the wofi fallback only.
 
@@ -100,7 +105,7 @@ If unload fails because the plugin is not loaded, continue with rebuild + load.
 
 ## Verify (no display needed)
 
-- `bash -n scripts/wallmenu.sh`, `qmllint carousel/carousel.qml`
+- `bash -n scripts/wallmenu.sh`, `qmllint carousel/*.qml` (all of them)
 - Offscreen run (needs a `carousel-data.js` with real files next to the QML):
   `QT_QPA_PLATFORM=offscreen timeout 20 qml6 carousel.qml -- --smoke` → quits via timer;
   `--smoke-select N` → prints `SELECT:<path>`; `--smoke-roulette` → prints
