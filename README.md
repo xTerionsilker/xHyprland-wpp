@@ -24,6 +24,7 @@ What you get after installation:
   - `wofi` → image grid fallback
   - `rofi` → image grid fallback
 - For video first-frame previews in the menu: `ffmpegthumbnailer` (preferred) or `ffmpeg`. Without either, video cards fall back to a placeholder icon. Thumbnails are cached in `~/.cache/xHyprland-wpp/thumbs/`.
+- Menu typography uses `Adwaita Sans` + `MesloLGLDZ Nerd Font Mono` when installed, with automatic fallback to the system fonts otherwise.
 
 Arch Linux example:
 

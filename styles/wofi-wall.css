@@ -1,24 +1,28 @@
-/* xHyprland-wpp — glass card grid for wofi.
+/* xHyprland-wpp — noir index grid for wofi.
  * Used by wallmenu.sh via `wofi --style ...`. Matches the QML carousel:
- * near-black glass over aurora tints, soft radius, glowing gradient selection.
+ * flat #101010 surface, rounding 14, 2px pale border, white selection.
  * Entry text is empty (previews only), so #text is just collapsed. */
 
+* {
+    font-family: "Adwaita Sans";
+}
+
 window {
-    background-color: rgba(8, 8, 12, 0.96);
-    border-radius: 30px;
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    box-shadow: 0 0 60px rgba(255, 255, 255, 0.08), 0 24px 80px rgba(0, 0, 0, 0.6);
+    background-color: rgba(16, 16, 16, 0.97);
+    border-radius: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
 }
 
 #outer-box {
-    padding: 24px;
+    padding: 20px;
 }
 
 #input {
-    background-color: rgba(255, 255, 255, 0.06);
-    border-radius: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    color: #f4f4f6;
+    background-color: rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #f2f2f2;
     margin-bottom: 12px;
     padding: 6px 12px;
 }
@@ -34,23 +38,22 @@ window {
 }
 
 #entry {
-    background: linear-gradient(rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.03));
-    border-radius: 22px;
-    padding: 9px;
-    margin: 7px;
+    background-color: rgba(255, 255, 255, 0.04);
+    border-radius: 10px;
+    padding: 8px;
+    margin: 6px;
     border: 1px solid rgba(255, 255, 255, 0.09);
 }
 
 #entry:selected {
-    background: linear-gradient(rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.08));
-    border: 1px solid rgba(255, 255, 255, 0.75);
-    box-shadow: 0 0 24px rgba(255, 255, 255, 0.22);
+    background-color: #f2f2f2;
+    border: 1px solid #ffffff;
     outline: none;
 }
 
 #img {
     background-color: transparent;
-    border-radius: 15px;
+    border-radius: 8px;
 }
 
 #text {

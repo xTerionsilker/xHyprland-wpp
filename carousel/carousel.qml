@@ -32,17 +32,17 @@ Window {
     visible: true
     visibility: Window.FullScreen
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
-    color: "#08080c"
+    color: "#101010"
     title: "wallswitcher"
 
     property int cardW: Math.min(560, Math.round(width * 0.52))
     property int cardH: Math.round(cardW * 0.625)
     property string currentFile: (typeof WallData.current === "string") ? WallData.current : ""
 
-    // Accent palette, monochrome (white → gray)
+    // Accent palette, pure grays (white → silver → gray).
     property color accentA: "#ffffff"
-    property color accentB: "#a1a1aa"
-    property color accentC: "#52525b"
+    property color accentB: "#9d9d9d"
+    property color accentC: "#555555"
 
     // Entrance animation clock: 0 → grows by 0.016 every 16ms
     property real enterClock: 0
@@ -389,6 +389,7 @@ Window {
             text: "No wallpapers found"
             color: "#ffffff"
             opacity: 0.5
+            font.family: "Adwaita Sans"
             font.pixelSize: 22
         }
 
@@ -406,33 +407,6 @@ Window {
             onPressed: startRoulette()
         }
 
-        // gentle breathing glow on the active card frame
-        SequentialAnimation {
-            running: !spinning && activeModel.count > 0
-            loops: Animation.Infinite
-            NumberAnimation {
-                target: glowPulse
-                property: "opacity"
-                from: 0.28
-                to: 0.55
-                duration: 1500
-                easing.type: Easing.InOutSine
-            }
-            NumberAnimation {
-                target: glowPulse
-                property: "opacity"
-                from: 0.55
-                to: 0.28
-                duration: 1500
-                easing.type: Easing.InOutSine
-            }
-        }
-        Rectangle {
-            id: glowPulse
-            visible: false
-            opacity: 0.4
-        }
-
         PathView {
             id: view
             anchors.fill: parent
@@ -446,7 +420,6 @@ Window {
                 accentA: root.accentA
                 accentB: root.accentB
                 accentC: root.accentC
-                glowOpacity: glowPulse.opacity
                 emptyGroupName: root.groupNames[root.groupIndex]
                 onCardClicked: function (idx) {
                     view.currentIndex = idx;

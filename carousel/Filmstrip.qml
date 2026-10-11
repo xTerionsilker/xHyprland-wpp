@@ -9,7 +9,7 @@ ListView {
     property real enterBg: 1
     property real stripY: 0
     property real maxWidth: 800
-    property color accent: "#a1a1aa"
+    property color accent: "#9d9d9d"
 
     signal jumped(int idx)
 
@@ -43,11 +43,11 @@ ListView {
         }
         Rectangle {
             anchors.fill: parent
-            radius: 12
-            color: "#14141a"
+            radius: 10
+            color: "#161616"
             border.width: isCur ? 2 : 1
-            border.color: isCur ? stripRoot.accent : "#22ffffff"
-            opacity: isCur ? 1.0 : 0.55
+            border.color: isCur ? "#f2f2f2" : "#1fffffff"
+            opacity: isCur ? 1.0 : 0.5
             Image {
                 anchors.fill: parent
                 anchors.margins: 3
@@ -72,16 +72,17 @@ ListView {
             Text {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                anchors.rightMargin: 5
-                anchors.bottomMargin: 3
+                anchors.rightMargin: 6
+                anchors.bottomMargin: 4
                 visible: !isEmpty && kind === "video" && (typeof preview !== "undefined" && preview)
                 text: "▶"
                 color: "#ffffff"
                 opacity: 0.9
-                font.pixelSize: 13
+                font.family: "MesloLGLDZ Nerd Font Mono"
+                font.pixelSize: 12
                 font.weight: Font.Bold
                 style: Text.Outline
-                styleColor: "#80000000"
+                styleColor: "#a0000000"
             }
             MouseArea {
                 anchors.fill: parent

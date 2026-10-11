@@ -355,7 +355,7 @@ elif command -v rofi >/dev/null 2>&1; then
   sel_args=()
   (( cur_idx >= 0 )) && sel_args=(-selected-row "$cur_idx")
   idx="$(printf '%s' "$entries" | rofi -dmenu -show-icons -format i -p "$GROUP" "${sel_args[@]}" \
-    -theme-str "window {border-radius: 30px; background-color: #08080cf5; border: 1px solid #ffffff59;} listview {columns: $COLS; lines: $rows;} element {orientation: vertical; padding: 9px; border-radius: 22px; background-color: #ffffff0d; border: 1px solid #ffffff17;} element-icon {size: 180px; border-radius: 15px;} element-text {enabled: false;} element selected.normal {background-color: #ffffff2e; border: 1px solid #ffffffbf; border-radius: 22px;}" || true)"
+    -theme-str "window {border-radius: 14px; background-color: #101010f5; border: 2px solid #ffffff38;} listview {columns: $COLS; lines: $rows;} element {orientation: vertical; padding: 8px; border-radius: 10px; background-color: #ffffff0a; border: 1px solid #ffffff17;} element-icon {size: 180px; border-radius: 8px;} element-text {enabled: false;} element selected.normal {background-color: #f2f2f2; border: 1px solid #ffffffff; border-radius: 10px;}" || true)"
   [[ -z "$idx" ]] && exit 0
   if [[ "$idx" =~ ^[0-9]+$ ]] && (( idx >= 0 && idx < ${#GROUP_FILES[@]} )); then
     apply "${GROUP_FILES[$idx]}"

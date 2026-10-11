@@ -3,9 +3,9 @@ import "WallUtils.js" as WallUtils
 
 // xHyprland-wpp — main carousel card (PathView delegate).
 // Lives in its own file: `index` and the model roles (filePath, kind,
-// isEmpty) arrive as delegate context properties, PathView.* as attached
-// properties. Everything else (sizes, accents, view position) is passed
-// in as props by carousel.qml so this file never reaches across scope.
+// isEmpty, preview) arrive as delegate context properties, PathView.* as
+// attached properties. Everything else (sizes, accents, view position) is
+// passed in as props by carousel.qml so this file never reaches across scope.
 Item {
     id: cardRoot
 
@@ -14,17 +14,16 @@ Item {
     property real enterClock: 1
     property int viewCurrent: 0
     property color accentA: "#ffffff"
-    property color accentB: "#a1a1aa"
-    property color accentC: "#52525b"
-    property real glowOpacity: 0.4
+    property color accentB: "#9d9d9d"
+    property color accentC: "#555555"
     property string emptyGroupName: ""
-
-    signal cardClicked(int idx)
-    signal cardDoubleClicked(int idx)
 
     // First-frame thumbnail for videos ("" for stills / not yet generated).
     // Arrives as the `preview` model role; stills ignore it.
     property string previewPath: typeof preview !== "undefined" && preview ? preview : ""
+
+    signal cardClicked(int idx)
+    signal cardDoubleClicked(int idx)
 
     width: cardRoot.cardW
     height: cardRoot.cardH
@@ -37,30 +36,21 @@ Item {
     visible: PathView.onPath
     z: PathView.isCurrentItem ? 5 : 0
 
-    // Soft outer aura behind the centered card (breathes via glowOpacity).
-    Rectangle {
-        anchors.fill: parent
-        anchors.margins: -22
-        radius: 42
-        color: cardRoot.accentB
-        opacity: PathView.isCurrentItem ? cardRoot.glowOpacity * 0.5 : 0
-        visible: PathView.isCurrentItem
-    }
     // Soft drop shadow.
     Rectangle {
         x: 0
-        y: 16
+        y: 12
         width: parent.width
         height: parent.height
-        radius: 26
+        radius: 14
         color: "#000000"
-        opacity: PathView.isCurrentItem ? 0.65 : 0.45
+        opacity: PathView.isCurrentItem ? 0.6 : 0.4
     }
-    // Gradient ring frame around the centered card.
+    // Active ring: 2px white gradient, echoing the Hyprland active border.
     Rectangle {
         anchors.fill: parent
-        anchors.margins: -3
-        radius: 29
+        anchors.margins: -2
+        radius: 16
         visible: PathView.isCurrentItem
         gradient: Gradient {
             orientation: Gradient.Horizontal
@@ -80,8 +70,8 @@ Item {
     }
     Rectangle {
         anchors.fill: parent
-        radius: 26
-        color: "#101014"
+        radius: 14
+        color: "#161616"
         border.width: PathView.isCurrentItem ? 0 : 1
         border.color: "#1fffffff"
         // Empty group placeholder card.
@@ -91,18 +81,20 @@ Item {
             visible: isEmpty
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: "Empty"
-                color: "#ffffff"
-                opacity: 0.75
-                font.pixelSize: 30
+                text: "EMPTY"
+                color: "#f2f2f2"
+                opacity: 0.8
+                font.family: "MesloLGLDZ Nerd Font Mono"
+                font.pixelSize: 26
                 font.weight: Font.Bold
+                font.letterSpacing: 3
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: "No files in " + cardRoot.emptyGroupName
-                color: "#ffffff"
-                opacity: 0.4
-                font.pixelSize: 15
+                text: "no files in " + cardRoot.emptyGroupName.toLowerCase()
+                color: "#7a7a7a"
+                font.family: "MesloLGLDZ Nerd Font Mono"
+                font.pixelSize: 12
             }
         }
         // Video card without a thumbnail: icon + filename placeholder.
@@ -115,17 +107,18 @@ Item {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: "▶"
-                color: "#ffffff"
+                color: "#f2f2f2"
                 opacity: 0.9
-                font.pixelSize: 64
+                font.pixelSize: 56
                 font.weight: Font.Bold
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: parent.width
                 text: filePath === "" ? "" : WallUtils.nameNoExt(filePath)
-                color: "#f4f4f6"
-                font.pixelSize: 18
+                color: "#f2f2f2"
+                font.family: "Adwaita Sans"
+                font.pixelSize: 17
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
                 maximumLineCount: 1
@@ -134,10 +127,11 @@ Item {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: "VIDEO"
-                color: "#ffffff"
-                opacity: 0.4
-                font.pixelSize: 12
-                font.weight: Font.Medium
+                color: "#7a7a7a"
+                font.family: "MesloLGLDZ Nerd Font Mono"
+                font.pixelSize: 11
+                font.weight: Font.Bold
+                font.letterSpacing: 2
             }
         }
         Image {
@@ -162,7 +156,7 @@ Item {
                 anchors.rightMargin: 6
                 anchors.bottomMargin: 6
                 height: 72
-                radius: 18
+                radius: 10
                 gradient: Gradient {
                     GradientStop {
                         position: 0.0
@@ -176,18 +170,18 @@ Item {
             }
             Rectangle {
                 anchors.centerIn: parent
-                width: 64
-                height: 64
-                radius: 32
-                color: "#80000000"
+                width: 60
+                height: 60
+                radius: 30
+                color: "#99000000"
                 border.width: 2
-                border.color: "#d9ffffff"
+                border.color: "#f2f2f2"
                 Text {
                     anchors.centerIn: parent
                     anchors.horizontalCenterOffset: 2
                     text: "▶"
                     color: "#ffffff"
-                    font.pixelSize: 26
+                    font.pixelSize: 24
                     font.weight: Font.Bold
                 }
             }
@@ -196,41 +190,20 @@ Item {
                 anchors.bottom: parent.bottom
                 anchors.rightMargin: 16
                 anchors.bottomMargin: 16
-                width: videoChipText.implicitWidth + 20
-                height: 26
-                radius: 13
-                color: "#80000000"
+                width: videoChipText.implicitWidth + 18
+                height: 24
+                radius: 6
+                color: "#99000000"
                 border.width: 1
-                border.color: "#66ffffff"
+                border.color: "#44ffffff"
                 Text {
                     id: videoChipText
                     anchors.centerIn: parent
                     text: "▶ VIDEO"
                     color: "#ffffff"
-                    font.pixelSize: 11
+                    font.family: "MesloLGLDZ Nerd Font Mono"
+                    font.pixelSize: 10
                     font.weight: Font.Bold
-                }
-            }
-        }
-        // Glass shine across the top.
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.leftMargin: 6
-            anchors.rightMargin: 6
-            anchors.topMargin: 6
-            height: Math.round(parent.height * 0.34)
-            radius: 18
-            opacity: PathView.isCurrentItem ? 0.9 : 0.5
-            gradient: Gradient {
-                GradientStop {
-                    position: 0.0
-                    color: "#1effffff"
-                }
-                GradientStop {
-                    position: 1.0
-                    color: "#00ffffff"
                 }
             }
         }
@@ -248,9 +221,9 @@ Item {
         visible: PathView.isCurrentItem && !isEmpty && (kind !== "video" || previewPath !== "")
         y: parent.height + 10
         width: parent.width
-        height: Math.round(parent.height * 0.36)
+        height: Math.round(parent.height * 0.30)
         clip: true
-        opacity: 0.5
+        opacity: 0.4
         Image {
             id: reflImg
             anchors.fill: parent
@@ -269,11 +242,11 @@ Item {
             gradient: Gradient {
                 GradientStop {
                     position: 0.0
-                    color: "#5908080c"
+                    color: "#66101010"
                 }
                 GradientStop {
                     position: 1.0
-                    color: "#ff08080c"
+                    color: "#ff101010"
                 }
             }
         }

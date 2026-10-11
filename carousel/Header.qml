@@ -1,9 +1,9 @@
 import QtQuick
 import "WallUtils.js" as WallUtils
 
-// xHyprland-wpp — header: brand + counter + gradient progress + group tabs.
-// Counts are static after startup; main passes them as groupCounts.
-// Emits groupSelected(idx) when a tab is clicked.
+// xHyprland-wpp — header: wordmark + mono counter + hairline progress +
+// segmented group tabs. Counts are static after startup; main passes them
+// as groupCounts. Emits groupSelected(idx) when a tab is clicked.
 Column {
     id: headerRoot
 
@@ -16,44 +16,46 @@ Column {
     property real enterBg: 1
     property int enterRise: 0
     property color accentA: "#ffffff"
-    property color accentB: "#a1a1aa"
-    property color accentC: "#52525b"
+    property color accentB: "#9d9d9d"
+    property color accentC: "#555555"
 
     signal groupSelected(int idx)
 
     z: 10
     anchors.top: parent.top
-    anchors.topMargin: 30 + headerRoot.enterRise
+    anchors.topMargin: 28 + headerRoot.enterRise
     anchors.horizontalCenter: parent.horizontalCenter
-    spacing: 10
+    spacing: 12
     opacity: headerRoot.enterBg
 
+    // Wordmark.
     Row {
         anchors.horizontalCenter: parent.horizontalCenter
-        spacing: 8
+        spacing: 10
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
-            width: 7
-            height: 7
-            radius: 4
+            width: 8
+            height: 8
             color: headerRoot.accentA
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: "W A L L S W I T C H E R"
+            text: "WALLSWITCHER"
             color: "#ffffff"
-            opacity: 0.55
+            font.family: "Adwaita Sans"
             font.pixelSize: 13
             font.weight: Font.Medium
+            font.letterSpacing: 4
         }
-        Rectangle {
+        Text {
             anchors.verticalCenter: parent.verticalCenter
-            width: 7
-            height: 7
-            radius: 4
-            color: headerRoot.accentC
+            text: "/ INDEX"
+            color: "#7a7a7a"
+            font.family: "MesloLGLDZ Nerd Font Mono"
+            font.pixelSize: 12
         }
     }
+    // Counter: tabular mono numerals.
     Row {
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: 8
@@ -61,73 +63,68 @@ Column {
             anchors.baseline: parent.bottom
             text: (headerRoot.itemCount === 0 || headerRoot.isEmpty) ? "00" : WallUtils.pad2(headerRoot.currentIndex + 1)
             color: "#ffffff"
-            font.pixelSize: 34
+            font.family: "MesloLGLDZ Nerd Font Mono"
+            font.pixelSize: 38
             font.weight: Font.Bold
         }
         Text {
             anchors.baseline: parent.bottom
-            anchors.baselineOffset: -4
+            anchors.baselineOffset: -5
             text: (headerRoot.itemCount === 0 || headerRoot.isEmpty) ? "/ 00" : "/ " + WallUtils.pad2(headerRoot.itemCount)
-            color: "#ffffff"
-            opacity: 0.45
-            font.pixelSize: 18
+            color: "#7a7a7a"
+            font.family: "MesloLGLDZ Nerd Font Mono"
+            font.pixelSize: 17
         }
     }
+    // Hairline progress.
     Item {
         anchors.horizontalCenter: parent.horizontalCenter
-        width: 220
-        height: 5
+        width: 240
+        height: 2
         Rectangle {
             anchors.fill: parent
-            radius: 3
-            color: "#26ffffff"
+            color: "#24ffffff"
         }
         Rectangle {
             width: (headerRoot.itemCount === 0 || headerRoot.isEmpty) ? 0 : parent.width * (headerRoot.currentIndex + 1) / headerRoot.itemCount
             height: parent.height
-            radius: 3
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop {
-                    position: 0.0
-                    color: headerRoot.accentA
-                }
-                GradientStop {
-                    position: 0.55
-                    color: headerRoot.accentB
-                }
-                GradientStop {
-                    position: 1.0
-                    color: headerRoot.accentC
-                }
-            }
+            color: "#f2f2f2"
         }
     }
-    // Group tabs: Photos / Videos / GIFs (click or ↑ ↓).
-    Row {
+    // Segmented group tabs: Photos / Videos / GIFs (click or ↑ ↓).
+    Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
-        spacing: 8
-        Repeater {
-            model: 3
-            delegate: Rectangle {
-                width: tabText.implicitWidth + 30
-                height: 32
-                radius: 16
-                color: index === headerRoot.groupIndex ? "#e6ffffff" : "#14141a"
-                border.width: 1
-                border.color: index === headerRoot.groupIndex ? "#e6ffffff" : "#30ffffff"
-                Text {
-                    id: tabText
-                    anchors.centerIn: parent
-                    text: headerRoot.groupNames[index] + " " + headerRoot.groupCounts[index]
-                    color: index === headerRoot.groupIndex ? "#0b0b10" : "#ffffff"
-                    opacity: index === headerRoot.groupIndex ? 1.0 : 0.65
-                    font.pixelSize: 13
-                    font.weight: Font.DemiBold
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: headerRoot.groupSelected(index)
+        width: tabRow.implicitWidth + 8
+        height: 38
+        radius: 10
+        color: "#161616"
+        border.width: 1
+        border.color: "#24ffffff"
+        Row {
+            id: tabRow
+            anchors.centerIn: parent
+            spacing: 4
+            Repeater {
+                model: 3
+                delegate: Rectangle {
+                    width: tabText.implicitWidth + 26
+                    height: 30
+                    radius: 7
+                    color: index === headerRoot.groupIndex ? "#f2f2f2" : "transparent"
+                    Text {
+                        id: tabText
+                        anchors.centerIn: parent
+                        text: headerRoot.groupNames[index].toUpperCase() + "  " + headerRoot.groupCounts[index]
+                        color: index === headerRoot.groupIndex ? "#101010" : "#c8c8c8"
+                        opacity: index === headerRoot.groupIndex ? 1.0 : 0.7
+                        font.family: "MesloLGLDZ Nerd Font Mono"
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: headerRoot.groupSelected(index)
+                    }
                 }
             }
         }

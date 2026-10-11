@@ -1,8 +1,9 @@
 import QtQuick
 import QtQuick.Effects
 
-// xHyprland-wpp — live backdrop: blurred current wallpaper + drifting
-// monochrome orbs + vignette. Emits cancelled() on click, stepped(delta)
+// xHyprland-wpp — live backdrop: blurred current wallpaper (or a video's
+// first-frame thumbnail) + faint drifting grays + vignette, framed by
+// viewfinder corners. Emits cancelled() on click, stepped(delta)
 // on wheel (delta +1 = next, -1 = prev).
 Item {
     id: backdropRoot
@@ -22,7 +23,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: "#08080c"
+        color: "#101010"
     }
 
     // Current wallpaper, blurred + darkened, slow Ken Burns drift.
@@ -58,16 +59,16 @@ Item {
         blurEnabled: true
         blurMax: 64
         blur: 0.62
-        brightness: 0.05
+        brightness: 0.02
         saturation: 0.0
         opacity: backdropRoot.enterBg
     }
 
-    // Aurora orbs: soft drifting discs over the blur (cheap layered rects).
+    // Gray orbs: soft drifting discs over the blur, kept faint.
     Item {
         id: orbLayer
         anchors.fill: parent
-        opacity: 0.5 * backdropRoot.enterBg
+        opacity: 0.3 * backdropRoot.enterBg
         Item {
             id: orbA
             width: 560
@@ -78,24 +79,24 @@ Item {
                 width: 560
                 height: 560
                 radius: 280
-                color: "#27272a"
-                opacity: 0.22
+                color: "#2e2e2e"
+                opacity: 0.20
             }
             Rectangle {
                 anchors.centerIn: parent
                 width: 380
                 height: 380
                 radius: 190
-                color: "#52525b"
-                opacity: 0.16
+                color: "#555555"
+                opacity: 0.14
             }
             Rectangle {
                 anchors.centerIn: parent
                 width: 210
                 height: 210
                 radius: 105
-                color: "#a1a1aa"
-                opacity: 0.14
+                color: "#9d9d9d"
+                opacity: 0.12
             }
             SequentialAnimation on x {
                 loops: Animation.Infinite
@@ -123,24 +124,24 @@ Item {
                 width: 620
                 height: 620
                 radius: 310
-                color: "#18181c"
-                opacity: 0.24
+                color: "#1c1c1c"
+                opacity: 0.22
             }
             Rectangle {
                 anchors.centerIn: parent
                 width: 420
                 height: 420
                 radius: 210
-                color: "#3f3f46"
-                opacity: 0.16
+                color: "#3a3a3a"
+                opacity: 0.14
             }
             Rectangle {
                 anchors.centerIn: parent
                 width: 230
                 height: 230
                 radius: 115
-                color: "#71717a"
-                opacity: 0.13
+                color: "#7a7a7a"
+                opacity: 0.11
             }
             SequentialAnimation on x {
                 loops: Animation.Infinite
@@ -164,7 +165,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: "#000000"
-        opacity: 0.42 * backdropRoot.enterBg
+        opacity: 0.55 * backdropRoot.enterBg
     }
     Rectangle {
         anchors.left: parent.left
@@ -198,6 +199,80 @@ Item {
                 position: 1.0
                 color: "#e6000000"
             }
+        }
+    }
+
+    // Viewfinder frame: hairline inset border + L-bracket corners.
+    Item {
+        id: frame
+        anchors.fill: parent
+        opacity: backdropRoot.enterBg
+        property int gap: 30
+        property int len: 30
+        property color mark: "#8cffffff"
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 16
+            color: "transparent"
+            border.width: 1
+            border.color: "#14ffffff"
+            radius: 14
+        }
+        Rectangle {
+            x: frame.gap
+            y: frame.gap
+            width: frame.len
+            height: 2
+            color: frame.mark
+        }
+        Rectangle {
+            x: frame.gap
+            y: frame.gap
+            width: 2
+            height: frame.len
+            color: frame.mark
+        }
+        Rectangle {
+            x: frame.gap
+            y: parent.height - frame.gap - 2
+            width: frame.len
+            height: 2
+            color: frame.mark
+        }
+        Rectangle {
+            x: frame.gap
+            y: parent.height - frame.gap - frame.len
+            width: 2
+            height: frame.len
+            color: frame.mark
+        }
+        Rectangle {
+            x: parent.width - frame.gap - frame.len
+            y: frame.gap
+            width: frame.len
+            height: 2
+            color: frame.mark
+        }
+        Rectangle {
+            x: parent.width - frame.gap - 2
+            y: frame.gap
+            width: 2
+            height: frame.len
+            color: frame.mark
+        }
+        Rectangle {
+            x: parent.width - frame.gap - frame.len
+            y: parent.height - frame.gap - 2
+            width: frame.len
+            height: 2
+            color: frame.mark
+        }
+        Rectangle {
+            x: parent.width - frame.gap - 2
+            y: parent.height - frame.gap - frame.len
+            width: 2
+            height: frame.len
+            color: frame.mark
         }
     }
     MouseArea {
