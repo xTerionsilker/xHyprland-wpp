@@ -1,15 +1,24 @@
-/* xHyprland-wpp — round monochrome card menu for wofi.
- * Used by wallmenu.sh via `wofi --style ...`.
+/* xHyprland-wpp — glass card grid for wofi.
+ * Used by wallmenu.sh via `wofi --style ...`. Matches the QML carousel:
+ * near-black glass, soft radius, glowing selection.
  * Entry text is empty (previews only), so #text is just collapsed. */
 
 window {
-    background-color: rgba(14, 14, 16, 0.97);
-    border-radius: 42px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background-color: rgba(11, 11, 14, 0.96);
+    border-radius: 28px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 #outer-box {
-    padding: 20px;
+    padding: 22px;
+}
+
+#input {
+    background-color: rgba(255, 255, 255, 0.06);
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #f4f4f6;
+    margin-bottom: 10px;
 }
 
 #scroll {
@@ -19,25 +28,26 @@ window {
 
 #inner-box {
     background-color: transparent;
-    padding: 6px;
+    padding: 8px;
 }
 
 #entry {
     background-color: rgba(255, 255, 255, 0.05);
-    border-radius: 22px;
-    padding: 10px;
-    margin: 6px;
-    border: 1px solid transparent;
+    border-radius: 20px;
+    padding: 8px;
+    margin: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 #entry:selected {
-    background-color: rgba(255, 255, 255, 0.16);
-    border: 1px solid rgba(255, 255, 255, 0.45);
+    background-color: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.55);
     outline: none;
 }
 
 #img {
     background-color: transparent;
+    border-radius: 14px;
 }
 
 #text {

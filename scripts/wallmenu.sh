@@ -75,6 +75,12 @@ for q in qml6 qml; do
 done
 if [[ -n "$CAROUSEL" && -n "$QMLBIN" ]] && command -v script >/dev/null 2>&1; then
   data_file="$(dirname -- "$CAROUSEL")/carousel-data.js"
+  # Current wallpaper for the blurred live backdrop (empty when unknown).
+  cur=""
+  state_file="${XDG_CACHE_HOME:-$HOME/.cache}/xHyprland-wpp/current.txt"
+  if [[ -f "$state_file" ]]; then
+    cur="$(head -n 1 "$state_file" || true)"
+  fi
   {
     printf 'var files = ['
     first=1
@@ -82,7 +88,9 @@ if [[ -n "$CAROUSEL" && -n "$QMLBIN" ]] && command -v script >/dev/null 2>&1; th
       (( first )) && first=0 || printf ', '
       js_string "$f"
     done
-    printf '];\n'
+    printf '];\nvar current = '
+    js_string "$cur"
+    printf ';\n'
   } > "$data_file"
   # qml6 swallows console.log in a pipe — run under a pty via script(1),
   # lines look like "qml: SELECT:/path".
@@ -128,7 +136,7 @@ elif command -v rofi >/dev/null 2>&1; then
     entries+=" "$'\x00'"icon"$'\x1f'"${f}"$'\n'
   done
   idx="$(printf '%s' "$entries" | rofi -dmenu -show-icons -format i -p " " \
-    -theme-str "window {border-radius: 42px; background-color: #0e0e10f7; border: 1px solid #ffffff24;} listview {columns: $COLS; lines: $rows;} element {orientation: vertical; padding: 8px; border-radius: 22px;} element-icon {size: 180px;} element-text {enabled: false;} element selected.normal {background-color: #ffffff29; border: 1px solid #ffffff73; border-radius: 22px;}" || true)"
+    -theme-str "window {border-radius: 28px; background-color: #0b0b0ef4; border: 1px solid #ffffff29;} listview {columns: $COLS; lines: $rows;} element {orientation: vertical; padding: 8px; border-radius: 20px;} element-icon {size: 180px;} element-text {enabled: false;} element selected.normal {background-color: #ffffff24; border: 1px solid #ffffff8c; border-radius: 20px;}" || true)"
   [[ -z "$idx" ]] && exit 0
   if [[ "$idx" =~ ^[0-9]+$ ]] && (( idx >= 0 && idx < ${#FILES[@]} )); then
     apply "${FILES[$idx]}"

@@ -209,10 +209,10 @@ hyprctl eval 'hl.plugin.wallswitcher.set("/home/user/Pictures/Wallpapers/night.j
 
 `wallmenu.sh` is the single unified menu. It scans `WALL_DIR` for images, sorts by name, then picks the first available frontend:
 
-1. **QML carousel** (`carousel.qml`, needs `qml6`/`qml` + `script`). Full-screen `PathView` strip: neighbors shrink and slide under the centered card (180 ms highlight animation).
+1. **QML carousel** (`carousel.qml`, needs `qml6` + `script`). Full-screen `PathView` strip over your **current wallpaper, blurred into a live backdrop**: neighbors shrink, tilt in 3D and slide under the centered card (180 ms highlight animation). Centered card gets a glow halo, drop shadow and bright frame; below it a glass pill shows the filename, on top a `i / n` counter with a progress bar.
    - `←/→` — browse, click — highlight, double-click / `Enter` — apply, `Esc` / click outside — cancel
-   - `R` or the round on-screen button — roulette: spin-up, 3 full laps, slowdown on a random card **without applying** (`Enter` still required)
-   - Data is passed via `carousel-data.js` (`var files = [...]`), rewritten on every launch next to the QML file
+   - `R` or the round on-screen button — roulette: spin-up, 3 full laps, slowdown on a random card **without applying** (`Enter` still required); the button pulses while spinning
+   - Data is passed via `carousel-data.js` (`var files = [...]`, plus `var current = "..."` for the backdrop), rewritten on every launch next to the QML file
    - Selection is printed as `SELECT:<path>`; because `qml6` swallows `console.log` on a pipe, the script runs it under a pty (`script -qec …`) and parses `qml: SELECT:/…` lines
 2. **wofi grid** — textless cards (`img:<path>:text:` + `wofi-wall.css`), stable order via `--cache-file /dev/null`
 3. **rofi grid** — icon-only rows (`\0icon\x1f<path>`, `-format i` returns the index)
@@ -285,4 +285,10 @@ Offscreen carousel smoke test (needs a `carousel-data.js` with real image files 
 QT_QPA_PLATFORM=offscreen timeout 20 script -qec "qml6 carousel/carousel.qml -- --smoke" /dev/null
 QT_QPA_PLATFORM=offscreen timeout 20 script -qec "qml6 carousel/carousel.qml -- --smoke-select 0" /dev/null  # prints SELECT:<path>
 QT_QPA_PLATFORM=offscreen timeout 20 script -qec "qml6 carousel/carousel.qml -- --smoke-roulette" /dev/null # prints ROULETTE landed=<i> steps=<n>, never SELECT
+```
+
+Visual check (renders the real thing on the running compositor, auto-quits after the entrance):
+
+```bash
+timeout 25 script -qec "qml6 carousel/carousel.qml -- --shot /tmp/shot.png" /dev/null  # needs carousel-data.js with real files
 ```
