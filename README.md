@@ -211,10 +211,10 @@ hyprctl eval 'hl.plugin.wallswitcher.set("/home/user/Pictures/Wallpapers/night.j
 
 `wallmenu.sh` is the single unified menu. It scans `WALL_DIR` for images, sorts by name, then picks the first available frontend:
 
-1. **QML carousel** (`carousel.qml`, needs `qml6` + `script`). Full-screen `PathView` strip over a **live blurred backdrop that follows the highlighted card with a crossfade + slow settle zoom**, opening **centered on the current wallpaper**: neighbors shrink, tilt in 3D and slide under the centered card (180 ms highlight animation). Centered card gets a glow halo, drop shadow and bright frame; below it a glass pill shows the filename, on top a `i / n` counter with a progress bar.
+1. **QML carousel** (`carousel.qml`, needs `qml6` + `script`). Full-screen `PathView` strip over your **current wallpaper, blurred into a live backdrop**, opening **centered on the current wallpaper**: neighbors shrink, tilt in 3D and slide under the centered card (180 ms highlight animation). Centered card gets a glow halo, drop shadow and bright frame; below it a glass pill shows the filename, on top a `i / n` counter with a progress bar.
    - `←/→` — browse, click — highlight, double-click / `Enter` — apply, `Esc` / click outside — cancel
    - `R` or the round on-screen button — roulette: spin-up, 3 full laps, slowdown on a random card **without applying** (`Enter` still required); the button pulses while spinning
-   - Data is passed via `carousel-data.js` (`var files = [...]`, plus `var current = "..."` for the **initial** backdrop **and the initial index**), rewritten on every launch next to the QML file
+   - Data is passed via `carousel-data.js` (`var files = [...]`, plus `var current = "..."` for the backdrop **and the initial index**), rewritten on every launch next to the QML file
    - Selection is printed as `SELECT:<path>`; because `qml6` swallows `console.log` on a pipe, the script runs it under a pty (`script -qec …`) and parses `qml: SELECT:/…` lines
 2. **wofi grid** — textless cards (`img:<path>:text:` + `wofi-wall.css`), stable order via `--cache-file /dev/null`, current wallpaper first so the grid opens highlighted on it
 3. **rofi grid** — icon-only rows (`\0icon\x1f<path>`, `-format i` returns the index), pre-selected on the current wallpaper via `-selected-row`
@@ -251,9 +251,6 @@ Live checks: `hyprctl plugin list`, `hyprctl hyprpaper listactive`, `hyprctl con
 
 ## Changelog
 
-- **1.4.2** — backdrop truly keeps up while flipping: neighbors are preloaded into the shared image cache the moment the highlight moves (skipped during roulette cruise), and the backdrop decodes at 480 px wide — invisible under the heavy blur, ~10x cheaper to decode, upload and blur.
-- **1.4.1** — fixed the live backdrop trailing one step behind while flipping: load-then-fade (the layer flips only after the image reports `Ready`, stale loads are ignored, stepping back to an already-loaded layer flips instantly). New `--smoke-preview-seq i,j,k` offscreen check.
-- **1.4.0** — live backdrop follows the highlighted card: double-buffered crossfade (450 ms) with a slow settle zoom, debounced 80 ms so fast browsing and roulette stay smooth. New `--smoke-preview N` offscreen check (`PREVIEW visible=<path> expected=<path>`).
 - **1.3.0** — the menu opens centered on the current wallpaper: carousel starts on its card (exact match, basename fallback), wofi lists it first, rofi pre-selects it via `-selected-row`. New `WALL_CURRENT` env (the plugin passes it); standalone runs fall back to `current.txt`, then a live `hyprpaper listactive` / `swww query` probe.
 - **1.2.0** — glass carousel over the live blurred backdrop (counter with progress bar, caption pill, glow halo, roulette button); `src/` split into single-responsibility modules.
 - **1.1.0** — crash hardening: no exception ever escapes into the compositor, graceful init on Hyprland version mismatch, config null guards, unload gating, self-owned detached threads, cached backend probe; new `wallswitcher:info` dispatcher.
@@ -295,8 +292,6 @@ Offscreen carousel smoke test (needs a `carousel-data.js` with real image files 
 ```bash
 QT_QPA_PLATFORM=offscreen timeout 20 script -qec "qml6 carousel/carousel.qml -- --smoke" /dev/null
 QT_QPA_PLATFORM=offscreen timeout 20 script -qec "qml6 carousel/carousel.qml -- --smoke-select 0" /dev/null  # prints SELECT:<path>
-QT_QPA_PLATFORM=offscreen timeout 20 script -qec "qml6 carousel/carousel.qml -- --smoke-preview 2" /dev/null # prints PREVIEW visible=<path> expected=<path> (backdrop follows highlight)
-QT_QPA_PLATFORM=offscreen timeout 30 script -qec "qml6 carousel/carousel.qml -- --smoke-preview-seq 1,2,0" /dev/null # prints PREVIEWSEQ per step while flipping
 QT_QPA_PLATFORM=offscreen timeout 20 script -qec "qml6 carousel/carousel.qml -- --smoke-roulette" /dev/null # prints ROULETTE landed=<i> steps=<n>, never SELECT
 ```
 
