@@ -41,7 +41,7 @@ sudo pacman -S wofi
 The plugin must be built against your exact Hyprland version. Rebuild it after every Hyprland update.
 
 ```bash
-git clone https://github.com/<you>/xHyprland-wpp
+git clone https://github.com/xTerion-code/xHyprland-wpp
 cd xHyprland-wpp
 make
 ```
@@ -51,7 +51,7 @@ Result: `wallswitcher.so` in the project root.
 Alternative via `hyprpm`:
 
 ```bash
-hyprpm add https://github.com/<you>/xHyprland-wpp
+hyprpm add https://github.com/xTerion-code/xHyprland-wpp
 hyprpm enable wallswitcher
 ```
 
