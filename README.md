@@ -21,6 +21,7 @@ Works with classic `hyprland.conf` and with the Lua config (`hl.plugin.wallswitc
 - [How it works](#how-it-works)
 - [Troubleshooting](#troubleshooting)
 - [Limitations](#limitations)
+- [Changelog](#changelog)
 - [Project layout](#project-layout)
 - [Development and verification](#development-and-verification)
 
@@ -155,6 +156,7 @@ Menu environment overrides (`wallmenu.sh` only):
 | Variable | Default | Description |
 |---|---|---|
 | `WALL_DIR` | `~/Pictures/Wallpapers` | Folder to browse. The plugin always passes its configured `folder`. |
+| `WALL_CURRENT` | state file / live query | Current wallpaper. The plugin passes it; standalone runs fall back to `current.txt`, then `hyprpaper listactive` / `swww query`. The menu opens centered on it. |
 | `WALL_COLS` | `3` | Column count for the wofi/rofi fallback grid. |
 | `WALL_IMG_SIZE` | `192` | Preview size in px for wofi (`--define=image_size=`). |
 
@@ -209,13 +211,13 @@ hyprctl eval 'hl.plugin.wallswitcher.set("/home/user/Pictures/Wallpapers/night.j
 
 `wallmenu.sh` is the single unified menu. It scans `WALL_DIR` for images, sorts by name, then picks the first available frontend:
 
-1. **QML carousel** (`carousel.qml`, needs `qml6` + `script`). Full-screen `PathView` strip over your **current wallpaper, blurred into a live backdrop**: neighbors shrink, tilt in 3D and slide under the centered card (180 ms highlight animation). Centered card gets a glow halo, drop shadow and bright frame; below it a glass pill shows the filename, on top a `i / n` counter with a progress bar.
+1. **QML carousel** (`carousel.qml`, needs `qml6` + `script`). Full-screen `PathView` strip over your **current wallpaper, blurred into a live backdrop**, opening **centered on the current wallpaper**: neighbors shrink, tilt in 3D and slide under the centered card (180 ms highlight animation). Centered card gets a glow halo, drop shadow and bright frame; below it a glass pill shows the filename, on top a `i / n` counter with a progress bar.
    - `←/→` — browse, click — highlight, double-click / `Enter` — apply, `Esc` / click outside — cancel
    - `R` or the round on-screen button — roulette: spin-up, 3 full laps, slowdown on a random card **without applying** (`Enter` still required); the button pulses while spinning
-   - Data is passed via `carousel-data.js` (`var files = [...]`, plus `var current = "..."` for the backdrop), rewritten on every launch next to the QML file
+   - Data is passed via `carousel-data.js` (`var files = [...]`, plus `var current = "..."` for the backdrop **and the initial index**), rewritten on every launch next to the QML file
    - Selection is printed as `SELECT:<path>`; because `qml6` swallows `console.log` on a pipe, the script runs it under a pty (`script -qec …`) and parses `qml: SELECT:/…` lines
-2. **wofi grid** — textless cards (`img:<path>:text:` + `wofi-wall.css`), stable order via `--cache-file /dev/null`
-3. **rofi grid** — icon-only rows (`\0icon\x1f<path>`, `-format i` returns the index)
+2. **wofi grid** — textless cards (`img:<path>:text:` + `wofi-wall.css`), stable order via `--cache-file /dev/null`, current wallpaper first so the grid opens highlighted on it
+3. **rofi grid** — icon-only rows (`\0icon\x1f<path>`, `-format i` returns the index), pre-selected on the current wallpaper via `-selected-row`
 
 The menu works standalone without the plugin (falls back to `hyprctl dispatch wallswitcher:set` → plain apply path still needs the plugin for that command; without it, only the picker UI runs).
 
@@ -246,6 +248,12 @@ Live checks: `hyprctl plugin list`, `hyprctl hyprpaper listactive`, `hyprctl con
 - One folder (optionally recursive in the plugin) applied to all monitors. Per-monitor wallpapers are not supported.
 - Native `.so` plugin: must be rebuilt for each Hyprland version with matching headers/compiler — no "install and forget".
 - Menu fallbacks (wofi/rofi) are preview grids without filenames, roulette, or animations.
+
+## Changelog
+
+- **1.3.0** — the menu opens centered on the current wallpaper: carousel starts on its card (exact match, basename fallback), wofi lists it first, rofi pre-selects it via `-selected-row`. New `WALL_CURRENT` env (the plugin passes it); standalone runs fall back to `current.txt`, then a live `hyprpaper listactive` / `swww query` probe.
+- **1.2.0** — glass carousel over the live blurred backdrop (counter with progress bar, caption pill, glow halo, roulette button); `src/` split into single-responsibility modules.
+- **1.1.0** — crash hardening: no exception ever escapes into the compositor, graceful init on Hyprland version mismatch, config null guards, unload gating, self-owned detached threads, cached backend probe; new `wallswitcher:info` dispatcher.
 
 ## Project layout
 

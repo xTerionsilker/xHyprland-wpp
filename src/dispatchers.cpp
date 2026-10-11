@@ -209,8 +209,13 @@ SDispatchResult onMenuImpl(std::string) {
         return {.passEvent = false, .success = false, .error = "menu script not found"};
     }
     std::string folder = expandUser(cfgFolder());
-    // Pass the folder via env so the menu does not depend on config
-    std::string full = "WALL_DIR=" + shellQuote(folder) + " nohup " + cmd + " >/dev/null 2>&1 &";
+    std::string cur;
+    try {
+        cur = loadCurrent();
+    } catch (...) { cur = ""; }
+    // Pass folder + current via env so the menu opens centered on it
+    // even when the state file is unreadable from the script side.
+    std::string full = "WALL_DIR=" + shellQuote(folder) + " WALL_CURRENT=" + shellQuote(cur) + " nohup " + cmd + " >/dev/null 2>&1 &";
     runDetached(full);
     return {};
 }

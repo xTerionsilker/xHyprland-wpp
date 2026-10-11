@@ -12,7 +12,7 @@
 ## What this is
 - `src/main.cpp` — native Hyprland C++ plugin (`wallswitcher.so`, `make`). Dispatchers
   `wallswitcher:next/prev/random/set/menu/current/info` + Lua functions `hl.plugin.wallswitcher.*`
-  (same list, including `info`). Crash-hardened v1.1.0: no exception ever escapes into
+  (same list, including `info`). Crash-hardened (since v1.1.0): no exception ever escapes into
   the compositor (see rules below).
 - `scripts/wallmenu.sh` — the single unified menu. Tries QML carousel first,
   falls back to wofi grid, then rofi. Parses `SELECT:` lines from stdout.
@@ -39,7 +39,7 @@
   Image size via `--define=image_size=N` (default 32). Disable its cache with
   `--cache-file /dev/null` for stable order.
 
-## Crash-safety rules (v1.1.0, learned by killing the compositor)
+## Crash-safety rules (since v1.1.0, learned by killing the compositor)
 - **Never throw across the plugin boundary.** Any exception escaping `pluginInit`,
   a dispatcher, or a Lua callback = `std::terminate` = dead compositor. `PLUGIN_INIT`
   is fully try/catch-wrapped and returns a description instead of throwing;

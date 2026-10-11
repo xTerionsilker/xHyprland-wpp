@@ -495,15 +495,40 @@ Window {
 
     Component.onCompleted: {
         requestActivate();
-        enterTimer.start();
         var files = WallData.files;
         for (var i = 0; i < files.length; ++i)
             wallModel.append({
                 "filePath": files[i]
             });
+        // Open centered on the current wallpaper so the menu starts where you are.
+        if (root.currentFile !== "" && files.length > 0) {
+            var initIdx = 0;
+            var found = false;
+            for (var k = 0; k < files.length; ++k) {
+                if (files[k] === root.currentFile) {
+                    initIdx = k;
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                // basename fallback (state may hold a moved/relative path)
+                var b = root.currentFile.slice(root.currentFile.lastIndexOf("/") + 1);
+                for (var j = 0; j < files.length; ++j) {
+                    var f = files[j];
+                    if (f.slice(f.lastIndexOf("/") + 1) === b) {
+                        initIdx = j;
+                        break;
+                    }
+                }
+            }
+            view.currentIndex = initIdx;
+        }
+        enterTimer.start();
         var args = Qt.application.arguments;
         if (args.indexOf("--smoke") !== -1) {
             console.log("SMOKE files=" + wallModel.count);
+            console.log("INIT index=" + view.currentIndex + " current=" + root.currentFile);
             smokeTimer.start();
         }
         var selPos = args.indexOf("--smoke-select");

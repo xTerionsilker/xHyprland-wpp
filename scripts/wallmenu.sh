@@ -3,6 +3,7 @@
 # Triggered by the plugin via `wallswitcher:menu`, can also run standalone.
 # Env:
 #   WALL_DIR      — wallpaper folder (passed by the plugin), else ~/Pictures/Wallpapers
+#   WALL_CURRENT  — current wallpaper (passed by the plugin); else read from state file / live backend
 #   WALL_COLS     — grid columns for the wofi/rofi fallback (default 3)
 #   WALL_IMG_SIZE — preview size in px for wofi (default 192)
 set -euo pipefail
@@ -25,6 +26,46 @@ mapfile -t FILES < <(find "$WALL_DIR" -maxdepth 1 -type f \( -iname '*.jpg' -o -
 if [[ ${#FILES[@]} -eq 0 ]]; then
   notify-send "wallswitcher" "No images in $WALL_DIR" 2>/dev/null || true
   exit 1
+fi
+
+# Current wallpaper: the menu opens centered on it (QML initial index,
+# wofi first row, rofi selected row) and uses it as the blurred backdrop.
+# Priority: WALL_CURRENT (passed by the plugin) > state file > live backend.
+cur="${WALL_CURRENT:-}"
+if [[ -z "$cur" ]]; then
+  state_file="${XDG_CACHE_HOME:-$HOME/.cache}/xHyprland-wpp/current.txt"
+  if [[ -f "$state_file" ]]; then
+    cur="$(head -n 1 "$state_file" || true)"
+  fi
+fi
+if [[ -z "$cur" ]]; then
+  live=""
+  if command -v hyprctl >/dev/null 2>&1; then
+    live="$(timeout 2 hyprctl hyprpaper listactive 2>/dev/null | grep -oE '/[^ :"]+' | head -n 1 || true)"
+  fi
+  if [[ -z "$live" ]] && command -v swww >/dev/null 2>&1; then
+    live="$(timeout 2 swww query 2>/dev/null | grep -oE '/[^ :"]+' | head -n 1 || true)"
+  fi
+  cur="$live"
+fi
+# Index of the current wallpaper inside FILES (-1 when unknown/outside folder).
+cur_idx=-1
+if [[ -n "$cur" ]]; then
+  for i in "${!FILES[@]}"; do
+    if [[ "${FILES[$i]}" == "$cur" ]]; then
+      cur_idx=$i
+      break
+    fi
+  done
+  if (( cur_idx < 0 )); then
+    cur_base="${cur##*/}"
+    for i in "${!FILES[@]}"; do
+      if [[ "${FILES[$i]##*/}" == "$cur_base" ]]; then
+        cur_idx=$i
+        break
+      fi
+    done
+  fi
 fi
 
 # Card CSS lives next to the script
@@ -75,12 +116,6 @@ for q in qml6 qml; do
 done
 if [[ -n "$CAROUSEL" && -n "$QMLBIN" ]] && command -v script >/dev/null 2>&1; then
   data_file="$(dirname -- "$CAROUSEL")/carousel-data.js"
-  # Current wallpaper for the blurred live backdrop (empty when unknown).
-  cur=""
-  state_file="${XDG_CACHE_HOME:-$HOME/.cache}/xHyprland-wpp/current.txt"
-  if [[ -f "$state_file" ]]; then
-    cur="$(head -n 1 "$state_file" || true)"
-  fi
   {
     printf 'var files = ['
     first=1
@@ -108,9 +143,15 @@ if [[ -n "$CAROUSEL" && -n "$QMLBIN" ]] && command -v script >/dev/null 2>&1; th
 elif command -v wofi >/dev/null 2>&1; then
   # Fallback: card grid without names.
   # Textless cards: `img:path:text:` (empty label), parse selection from the path.
+  # wofi has no pre-select option — the current wallpaper goes first so the
+  # grid opens highlighted on it (order is otherwise sorted).
   entries=""
-  for f in "${FILES[@]}"; do
-    entries+="img:${f}:text:"$'\n'
+  if (( cur_idx >= 0 )); then
+    entries+="img:${FILES[$cur_idx]}:text:"$'\n'
+  fi
+  for i in "${!FILES[@]}"; do
+    (( i == cur_idx )) && continue
+    entries+="img:${FILES[$i]}:text:"$'\n'
   done
   args=(--show dmenu --allow-images --columns "$COLS" --hide-search
         --width 70% --height 60% --cache-file /dev/null
@@ -130,12 +171,15 @@ elif command -v wofi >/dev/null 2>&1; then
 
 elif command -v rofi >/dev/null 2>&1; then
   # Nameless cards: entry text is a space, index on output (-format i).
+  # Opens pre-selected on the current wallpaper via -selected-row.
   rows=$(( (${#FILES[@]} + COLS - 1) / COLS ))
   entries=""
   for f in "${FILES[@]}"; do
     entries+=" "$'\x00'"icon"$'\x1f'"${f}"$'\n'
   done
-  idx="$(printf '%s' "$entries" | rofi -dmenu -show-icons -format i -p " " \
+  sel_args=()
+  (( cur_idx >= 0 )) && sel_args=(-selected-row "$cur_idx")
+  idx="$(printf '%s' "$entries" | rofi -dmenu -show-icons -format i -p " " "${sel_args[@]}" \
     -theme-str "window {border-radius: 28px; background-color: #0b0b0ef4; border: 1px solid #ffffff29;} listview {columns: $COLS; lines: $rows;} element {orientation: vertical; padding: 8px; border-radius: 20px;} element-icon {size: 180px;} element-text {enabled: false;} element selected.normal {background-color: #ffffff24; border: 1px solid #ffffff8c; border-radius: 20px;}" || true)"
   [[ -z "$idx" ]] && exit 0
   if [[ "$idx" =~ ^[0-9]+$ ]] && (( idx >= 0 && idx < ${#FILES[@]} )); then
