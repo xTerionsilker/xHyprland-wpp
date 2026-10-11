@@ -1,15 +1,54 @@
 # AGENTS.md — xHyprland-wpp
 
+## 0. Hard safety rules (always apply, no exceptions)
+
+### Rule 1 — Never touch the loaded `.so`
+
+When modifying the project, do not touch, overwrite, rebuild in place,
+or reload the currently loaded plugin file. This crashes the compositor.
+
+Loaded file on the live machine:
+
+- `~/.config/hypr/plugins/wallswitcher.so`
+
+Forbidden while loaded:
+
+- `make` that overwrites the loaded `.so` in place
+- `cp wallswitcher.so ~/.config/hypr/plugins/wallswitcher.so` while loaded
+- `hyprctl plugin reload`, overwriting + re-loading without unload
+- Any edit/build step that replaces the open file handle
+
+Safe pattern: build to the repo (`./wallswitcher.so`), edit sources freely,
+and only copy to the install path **after** unloading.
+
+### Rule 2 — Deploy sequence: unload → rebuild → load
+
+Upon a user request to deploy (install / update / rebuild the live plugin),
+always run in this exact order:
+
+```bash
+hyprctl plugin unload ~/.config/hypr/plugins/wallswitcher.so
+make
+cp wallswitcher.so ~/.config/hypr/plugins/wallswitcher.so
+hyprctl plugin load ~/.config/hypr/plugins/wallswitcher.so
+```
+
+1. `unload` FIRST — free the running `.so` handle.
+2. `rebuild` (`make`) + copy — only while unloaded.
+3. `load` the new version — last step only.
+
+Never skip step 1. Never combine steps 2–3 while the old version is loaded.
+If unload fails because the plugin is not loaded, continue with rebuild + load.
+
 ## Standing user rules
+
 - Commit only when explicitly asked. Messages in English. Never `git push`.
-- Plugin workflow on the live machine: `hyprctl plugin unload <path>` FIRST,
-  then rebuild/edit, then `hyprctl plugin load <path>`. Never overwrite or
-  reload the `.so` while it is loaded — that takes the compositor down.
 - Local install paths (user's machine): plugin `~/.config/hypr/plugins/wallswitcher.so`,
   menu files `~/.config/hypr/scripts/` (`wallmenu.sh`, `carousel.qml`, `wofi-wall.css`),
   alias `~/.local/bin/xhyprland-wpp-menu`. Keep `README.md` install section in sync.
 
 ## What this is
+
 - `src/main.cpp` — native Hyprland C++ plugin (`wallswitcher.so`, `make`). Dispatchers
   `wallswitcher:next/prev/random/set/menu/current/info` + Lua functions `hl.plugin.wallswitcher.*`
   (same list, including `info`). Crash-hardened (since v1.1.0): no exception ever escapes into
@@ -21,6 +60,7 @@
 - `styles/wofi-wall.css` — theme for the wofi fallback only.
 
 ## Gotchas (all verified the hard way)
+
 - **Lua config can't see V2 dispatchers.** Every dispatcher must be duplicated via
   `HyprlandAPI::addLuaFunction(PHANDLE, "wallswitcher", ...)`. Lua binds use
   `hl.bind("...", function() hl.plugin.wallswitcher.next() end)`.
@@ -40,6 +80,7 @@
   `--cache-file /dev/null` for stable order.
 
 ## Crash-safety rules (since v1.1.0, learned by killing the compositor)
+
 - **Never throw across the plugin boundary.** Any exception escaping `pluginInit`,
   a dispatcher, or a Lua callback = `std::terminate` = dead compositor. `PLUGIN_INIT`
   is fully try/catch-wrapped and returns a description instead of throwing;
@@ -58,6 +99,7 @@
   `next/prev` spam must not fork per press.
 
 ## Verify (no display needed)
+
 - `bash -n scripts/wallmenu.sh`, `qmllint carousel/carousel.qml`
 - Offscreen run (needs a `carousel-data.js` with real files next to the QML):
   `QT_QPA_PLATFORM=offscreen timeout 20 qml6 carousel.qml -- --smoke` → quits via timer;
