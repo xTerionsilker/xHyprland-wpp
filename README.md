@@ -1,92 +1,86 @@
-# xHyprland-wpp — wallswitcher
+# xHyprland-wpp — Hyprland Wallpaper Plugin
 
-Native Hyprland plugin for switching wallpapers from a single folder on all monitors.
+`*-wpp` means **wallpaper plugin**.
 
-- `wallswitcher:next / prev / random` — cycle through the folder (wrap-around, survives restart)
-- `wallswitcher:set <path | filename | relative-path | index>` — set a specific wallpaper
-- `wallswitcher:menu` — full-screen animated carousel with live previews
-- `wallswitcher:current` — show the current wallpaper in a notification
-- `wallswitcher:info` — count, backend, and current position (`3/12: name.jpg`)
+Official installation guide for `wallswitcher`, a native Hyprland plugin that switches wallpapers from a single folder on all monitors.
+
+What you get after installation:
+
+- `wallswitcher:next / prev / random` — cycle wallpapers
+- `wallswitcher:set <path | filename | index>` — set a specific wallpaper
+- `wallswitcher:menu` — full-screen carousel with live previews
+- `wallswitcher:current / info` — show current wallpaper and status
 - Backend `auto`: uses `swww` when its daemon is running, otherwise `hyprpaper`
 
-Works with classic `hyprland.conf` and with the Lua config (`hl.plugin.wallswitcher.*`).
+## 1. Requirements
 
-## Contents
-
-- [Requirements](#requirements)
-- [Installation](#installation)
-- [Configuration](#configuration)
-- [Usage](#usage)
-- [Menu](#menu)
-- [How it works](#how-it-works)
-- [Troubleshooting](#troubleshooting)
-- [Limitations](#limitations)
-- [Changelog](#changelog)
-- [Project layout](#project-layout)
-- [Development and verification](#development-and-verification)
-
-## Requirements
-
-- Hyprland with plugin headers (`/usr/include/hyprland`), same compiler as Hyprland itself
-- Build tools: `make`, `g++` (C++23), `pkg-config` (optional, used by the `Makefile` when available)
+- Hyprland with plugin headers (`/usr/include/hyprland`), built with the same compiler as Hyprland
+- Build tools: `make`, `g++` with C++23 support, `pkg-config`
 - Exactly one wallpaper backend autostarted: `swww-daemon` **or** `hyprpaper`
-- For the menu, in order of preference:
-  - Qt6 QML runner `qml6` + `util-linux` `script(1)` (pty wrapper) → animated carousel
+- A folder with images (`jpg`, `jpeg`, `png`, `webp`, `bmp`, `gif`, `tiff`, `tif`, `jxl`, `avif`)
+- For the graphical menu (`wallswitcher:menu`), one of:
+  - `qml6` (Qt6) + `script(1)` from `util-linux` → animated carousel (recommended)
   - `wofi` → image grid fallback
   - `rofi` → image grid fallback
-- Optional: `libnotify` (`notify-send`) for standalone menu errors
 
-Arch example:
+Arch Linux example:
 
 ```bash
-sudo pacman -S hyprland hyprpaper wofi
-# or: sudo pacman -S rofi
-# swww backend: sudo pacman -S swww
-# carousel: sudo pacman -S qt6-declarative util-linux
+sudo pacman -S hyprland hyprpaper make gcc pkg-config
+# Pick one backend daemon: hyprpaper (above) or swww
+# sudo pacman -S swww
+
+# Carousel menu (recommended):
+sudo pacman -S qt6-declarative util-linux
+# Fallback menu (at least one):
+sudo pacman -S wofi
 ```
 
-## Installation
+## 2. Build the plugin
 
-### 1. Build the plugin
-
-The plugin must be built against your exact Hyprland version. Rebuild after every Hyprland update.
+The plugin must be built against your exact Hyprland version. Rebuild it after every Hyprland update.
 
 ```bash
+git clone https://github.com/<you>/xHyprland-wpp
+cd xHyprland-wpp
 make
-mkdir -p ~/.config/hypr/plugins
-cp wallswitcher.so ~/.config/hypr/plugins/wallswitcher.so
-hyprctl plugin load ~/.config/hypr/plugins/wallswitcher.so
 ```
 
-Live-rebuild workflow — unload **before** touching the `.so`, otherwise the compositor crashes:
+Result: `wallswitcher.so` in the project root.
 
-```bash
-hyprctl plugin unload ~/.config/hypr/plugins/wallswitcher.so
-make
-hyprctl plugin load ~/.config/hypr/plugins/wallswitcher.so
-```
-
-Never overwrite or reload `wallswitcher.so` while it is loaded.
-
-### 2. Via `hyprpm` (alternative to manual build)
+Alternative via `hyprpm`:
 
 ```bash
 hyprpm add https://github.com/<you>/xHyprland-wpp
 hyprpm enable wallswitcher
 ```
 
-See `hyprpm.toml` for the build definition (`make all` → `wallswitcher.so`).
+## 3. Install the plugin
 
-### 3. Menu files (required for `wallswitcher:menu`)
+```bash
+mkdir -p ~/.config/hypr/plugins
+cp wallswitcher.so ~/.config/hypr/plugins/wallswitcher.so
+hyprctl plugin load ~/.config/hypr/plugins/wallswitcher.so
+```
 
-Without them `wallswitcher:menu` reports an error notification. Install paths:
+Safe update workflow. Never overwrite the `.so` while it is loaded — unload first:
 
-| Repo file | Install path |
+```bash
+hyprctl plugin unload ~/.config/hypr/plugins/wallswitcher.so
+make
+cp wallswitcher.so ~/.config/hypr/plugins/wallswitcher.so
+hyprctl plugin load ~/.config/hypr/plugins/wallswitcher.so
+```
+
+## 4. Install the menu files
+
+Required for `wallswitcher:menu`. Without them the dispatcher shows an error notification.
+
+| Source in this repo | Install to |
 |---|---|
-| `scripts/wallmenu.sh` | `~/.config/hypr/scripts/wallmenu.sh` (executable) |
+| `scripts/wallmenu.sh` | `~/.config/hypr/scripts/wallmenu.sh` |
 | `carousel/carousel.qml` | `~/.config/hypr/scripts/carousel.qml` |
 | `styles/wofi-wall.css` | `~/.config/hypr/scripts/wofi-wall.css` |
-| alias | `~/.local/bin/xhyprland-wpp-menu` → `wallmenu.sh` |
 
 ```bash
 mkdir -p ~/.config/hypr/scripts ~/.local/bin
@@ -95,208 +89,126 @@ chmod +x ~/.config/hypr/scripts/wallmenu.sh
 ln -sf ~/.config/hypr/scripts/wallmenu.sh ~/.local/bin/xhyprland-wpp-menu
 ```
 
-The plugin resolves the menu command in this order: `~/.config/hypr/scripts/wallmenu.sh`, `xhyprland-wpp-menu` in `PATH`, `wallmenu.sh` in `PATH`. A custom command can be forced via `menu_command` (see below).
+The plugin finds the menu automatically in this order:
 
-## Configuration
+1. `~/.config/hypr/scripts/wallmenu.sh`
+2. `xhyprland-wpp-menu` in `PATH`
+3. `wallmenu.sh` in `PATH`
 
-Full example: `examples/hyprland.conf.example`.
+## 5. Configure Hyprland
 
-### Classic config (`hyprland.conf`)
+Create your wallpaper folder if needed:
+
+```bash
+mkdir -p ~/Pictures/Wallpapers
+```
+
+Autostart exactly one backend daemon, then add the plugin settings.
+
+### Classic config (`~/.config/hypr/hyprland.conf`)
 
 ```ini
-# Backend: exactly one of these
+# Backend daemon — exactly one:
 exec-once = swww-daemon
 # exec-once = hyprpaper
 
+# Load the plugin (adjust if your plugin autoload path differs):
+exec-once = hyprctl plugin load ~/.config/hypr/plugins/wallswitcher.so
+
 plugin:wallswitcher:folder = ~/Pictures/Wallpapers
 plugin:wallswitcher:backend = auto
-plugin:wallswitcher:fit_mode = cover
-plugin:wallswitcher:transition_type = grow
-plugin:wallswitcher:transition_duration = 2.0
-plugin:wallswitcher:transition_fps = 60
-plugin:wallswitcher:recursive = false
 plugin:wallswitcher:notify = true
-plugin:wallswitcher:menu_command = auto
 
 bind = SUPER SHIFT, W, wallswitcher:menu
+bind = SUPER, W, wallswitcher:next
+bind = SUPER SHIFT, Q, wallswitcher:prev
 ```
 
 ### Lua config (`hyprland.lua`)
 
-Lua cannot see V2 dispatchers, so the plugin duplicates every dispatcher as a Lua function. Load the plugin **at the very top**, before any `hl.config` block that references its keys:
+Load the plugin at the very top of the file, before any `hl.config` block that uses its keys:
 
 ```lua
 hl.plugin.load("~/.config/hypr/plugins/wallswitcher.so")
 
+hl.exec_once("swww-daemon")
+-- or: hl.exec_once("hyprpaper")
+
 hl.config({
   ["plugin:wallswitcher:folder"] = "~/Pictures/Wallpapers",
   ["plugin:wallswitcher:backend"] = "auto",
-  -- ... same keys as above
+  ["plugin:wallswitcher:notify"] = true,
 })
 
 hl.bind("SUPER SHIFT", "W", function() hl.plugin.wallswitcher.menu() end)
+hl.bind("SUPER", "W", function() hl.plugin.wallswitcher.next() end)
+hl.bind("SUPER SHIFT", "Q", function() hl.plugin.wallswitcher.prev() end)
 ```
 
-### Options reference
+### Options
 
 | Key | Default | Description |
 |---|---|---|
-| `plugin:wallswitcher:folder` | `~/Pictures/Wallpapers` | Wallpaper folder (`~` is expanded). One folder for all monitors. |
-| `plugin:wallswitcher:backend` | `auto` | `auto` \| `swww` \| `hyprpaper`. `auto` = `swww` if `swww query` succeeds, else `hyprpaper`. |
+| `plugin:wallswitcher:folder` | `~/Pictures/Wallpapers` | Wallpaper folder (`~` is expanded). |
+| `plugin:wallswitcher:backend` | `auto` | `auto` \| `swww` \| `hyprpaper`. `auto` uses `swww` when its daemon responds, otherwise `hyprpaper`. |
 | `plugin:wallswitcher:fit_mode` | `cover` | hyprpaper fit: `cover` \| `contain` \| `tile` \| `fill`. |
-| `plugin:wallswitcher:transition_type` | `grow` | swww `--transition-type` (e.g. `simple`, `fade`, `wipe`, `grow`, `random`, …). |
-| `plugin:wallswitcher:transition_duration` | `2.0` | swww `--transition-duration`, seconds. |
+| `plugin:wallswitcher:transition_type` | `grow` | swww `--transition-type`. |
+| `plugin:wallswitcher:transition_duration` | `2.0` | swww `--transition-duration` in seconds. |
 | `plugin:wallswitcher:transition_fps` | `60` | swww `--transition-fps`. |
-| `plugin:wallswitcher:recursive` | `false` | Scan subfolders when `true`. The menu script itself stays non-recursive (`maxdepth 1`). |
-| `plugin:wallswitcher:notify` | `true` | Hyprland notifications for switches and the current wallpaper. Errors always notify. |
-| `plugin:wallswitcher:menu_command` | `auto` | `auto` (search order above) or a custom shell command for `wallswitcher:menu`. |
+| `plugin:wallswitcher:recursive` | `false` | Scan subfolders when `true`. |
+| `plugin:wallswitcher:notify` | `true` | Notifications for switches. Errors always notify. |
+| `plugin:wallswitcher:menu_command` | `auto` | `auto` (search order from step 4) or a custom menu command. |
 
-Menu environment overrides (`wallmenu.sh` only):
-
-| Variable | Default | Description |
-|---|---|---|
-| `WALL_DIR` | `~/Pictures/Wallpapers` | Folder to browse. The plugin always passes its configured `folder`. |
-| `WALL_CURRENT` | state file / live query | Current wallpaper. The plugin passes it; standalone runs fall back to `current.txt`, then `hyprpaper listactive` / `swww query`. The menu opens centered on it. |
-| `WALL_COLS` | `3` | Column count for the wofi/rofi fallback grid. |
-| `WALL_IMG_SIZE` | `192` | Preview size in px for wofi (`--define=image_size=`). |
-
-## Usage
-
-### Dispatchers (classic config / `hyprctl`)
-
-| Dispatcher | Arguments |
-|---|---|
-| `wallswitcher:next` | — |
-| `wallswitcher:prev` | — |
-| `wallswitcher:random` | — (never repeats the current wallpaper when more than one exists) |
-| `wallswitcher:set` | absolute path, `filename.ext`, path relative to `folder`, or numeric index (`0..n-1` in sorted order) |
-| `wallswitcher:menu` | — (launches `wallmenu.sh` detached with `WALL_DIR` from config) |
-| `wallswitcher:current` | — (notification with the path from the state file) |
-| `wallswitcher:info` | — (notification: count, backend, current `i/n: name`) |
+## 6. Verify the installation
 
 ```bash
-hyprctl dispatch wallswitcher:next
-hyprctl dispatch wallswitcher:prev
-hyprctl dispatch wallswitcher:random
-hyprctl dispatch wallswitcher:set "/home/user/Pictures/Wallpapers/night.jpg"
-hyprctl dispatch wallswitcher:set "night.jpg"
-hyprctl dispatch wallswitcher:set 3
-hyprctl dispatch wallswitcher:menu
-hyprctl dispatch wallswitcher:current
+hyprctl plugin list
 hyprctl dispatch wallswitcher:info
+hyprctl dispatch wallswitcher:next
+hyprctl dispatch wallswitcher:menu
 ```
 
-### Lua functions (Lua config / `hyprctl eval`)
+Expected:
 
-```lua
-hl.plugin.wallswitcher.next()
-hl.plugin.wallswitcher.prev()
-hl.plugin.wallswitcher.random()
-hl.plugin.wallswitcher.set("/home/user/Pictures/Wallpapers/night.jpg")
-hl.plugin.wallswitcher.menu()
-hl.plugin.wallswitcher.current()
-hl.plugin.wallswitcher.info()
-```
+- `hyprctl plugin list` shows `wallswitcher`.
+- `wallswitcher:info` shows a notification like `3/12: night.jpg`.
+- `wallswitcher:menu` opens the carousel (or wofi/rofi fallback).
+- Current wallpaper is stored in `~/.cache/xHyprland-wpp/current.txt`.
 
-From the shell under a Lua config, `hyprctl dispatch wallswitcher:...` does not resolve (it routes through Lua eval). Use:
+Under a Lua config, dispatchers are called through Lua instead:
 
 ```bash
+hyprctl eval 'hl.plugin.wallswitcher.info()'
 hyprctl eval 'hl.plugin.wallswitcher.next()'
-hyprctl eval 'hl.plugin.wallswitcher.set("/home/user/Pictures/Wallpapers/night.jpg")'
+hyprctl eval 'hl.plugin.wallswitcher.menu()'
 ```
 
-`wallmenu.sh` already does this: it tries `hyprctl eval 'hl.plugin.wallswitcher.set("...")'` first and falls back to `hyprctl dispatch wallswitcher:set`.
+## 7. Troubleshooting (install only)
 
-## Menu
-
-`wallmenu.sh` is the single unified menu. It scans `WALL_DIR` for images, sorts by name, then picks the first available frontend:
-
-1. **QML carousel** (`carousel.qml`, needs `qml6` + `script`). Full-screen `PathView` strip over your **current wallpaper, blurred into a live backdrop**, opening **centered on the current wallpaper**: neighbors shrink, tilt in 3D and slide under the centered card (180 ms highlight animation). Centered card gets a glow halo, drop shadow and bright frame; below it a glass pill shows the filename, on top a `i / n` counter with a progress bar.
-   - `←/→` — browse, click — highlight, double-click / `Enter` — apply, `Esc` / click outside — cancel
-   - `R` or the round on-screen button — roulette: spin-up, 3 full laps, slowdown on a random card **without applying** (`Enter` still required); the button pulses while spinning
-   - Data is passed via `carousel-data.js` (`var files = [...]`, plus `var current = "..."` for the backdrop **and the initial index**), rewritten on every launch next to the QML file
-   - Selection is printed as `SELECT:<path>`; because `qml6` swallows `console.log` on a pipe, the script runs it under a pty (`script -qec …`) and parses `qml: SELECT:/…` lines
-2. **wofi grid** — textless cards (`img:<path>:text:` + `wofi-wall.css`), stable order via `--cache-file /dev/null`, current wallpaper first so the grid opens highlighted on it
-3. **rofi grid** — icon-only rows (`\0icon\x1f<path>`, `-format i` returns the index), pre-selected on the current wallpaper via `-selected-row`
-
-The menu works standalone without the plugin (falls back to `hyprctl dispatch wallswitcher:set` → plain apply path still needs the plugin for that command; without it, only the picker UI runs).
-
-## How it works
-
-- Scan: `jpg/jpeg/png/webp/bmp/gif/tiff/tif/jxl/avif`, sorted by full path. Plugin honors `recursive`; menu script scans one level.
-- State: current path in `$XDG_CACHE_HOME/xHyprland-wpp/current.txt` (fallback `~/.cache/xHyprland-wpp/current.txt`). `next`/`prev` compute the index from this file, so wrap-around survives restarts. Basename fallback matches if the folder moved.
-- `swww` backend: `swww img '<file>' --transition-type … --transition-duration … --transition-fps …`.
-- `hyprpaper` backend: new syntax `hyprctl hyprpaper wallpaper ',<file>,<fit>'`, with fallbacks to legacy `reload ',<file>'` / `wallpaper ',<file>'` for older versions.
-- All external commands run on a detached thread; the compositor never blocks.
-- `menu` resolves `menu_command`, exports `WALL_DIR` from the configured folder, and launches it detached via `nohup … &`.
-
-## Troubleshooting
-
-| Symptom | Cause / fix |
+| Symptom | Fix |
 |---|---|
-| `Version mismatch (headers != running hyprland)` on load | Rebuild the `.so` against the running Hyprland with the same compiler (`hyprctl plugin unload …` → `make` → `hyprctl plugin load …`). |
-| `hyprctl dispatch wallswitcher:…` fails under Lua config | Expected: Lua configs cannot route V2 dispatchers. Use `hyprctl eval 'hl.plugin.wallswitcher.next()'` etc. |
-| `wallswitcher:menu` → "menu script not found" | Install the three menu files to `~/.config/hypr/scripts/` (see above) or set `menu_command` to an explicit path. |
-| Carousel opens but selection never applies | Check `qml6` exists and `script(1)` is installed; run `~/.config/hypr/scripts/wallmenu.sh` from a terminal to see `Could not parse selection` errors. `qml` (without `6`) is Qt5 5.15 — the QML uses unversioned imports and must run with `qml6`. |
-| Empty folder / "folder empty or not found" | Check `plugin:wallswitcher:folder` (`~` expansion is handled) and file extensions. |
-| Wrong backend picked | `auto` probes `swww query`. Force `backend = swww` or `hyprpaper`, and autostart exactly one daemon. |
+| `Version mismatch (headers != running hyprland)` | Rebuild against the running Hyprland: unload → `make` → load (see step 3). |
+| `menu script not found` | Repeat step 4, or set `plugin:wallswitcher:menu_command` to the full path of `wallmenu.sh`. |
+| Carousel opens but selection never applies | Install `qml6` and `script(1)`; `qml` without `6` is Qt5 and is not supported. Run `~/.config/hypr/scripts/wallmenu.sh` from a terminal to see errors. |
+| `folder empty or not found` | Check `plugin:wallswitcher:folder` and file extensions. |
+| `hyprctl dispatch wallswitcher:...` fails under Lua config | Expected. Use `hyprctl eval 'hl.plugin.wallswitcher.next()'` etc. |
+| Wrong backend used | Autostart exactly one daemon, or force `plugin:wallswitcher:backend = swww` / `hyprpaper`. |
 
-Live checks: `hyprctl plugin list`, `hyprctl hyprpaper listactive`, `hyprctl configerrors`, `cat ~/.cache/xHyprland-wpp/current.txt`.
-
-## Limitations
-
-- One folder (optionally recursive in the plugin) applied to all monitors. Per-monitor wallpapers are not supported.
-- Native `.so` plugin: must be rebuilt for each Hyprland version with matching headers/compiler — no "install and forget".
-- Menu fallbacks (wofi/rofi) are preview grids without filenames, roulette, or animations.
-
-## Changelog
-
-- **1.3.0** — the menu opens centered on the current wallpaper: carousel starts on its card (exact match, basename fallback), wofi lists it first, rofi pre-selects it via `-selected-row`. New `WALL_CURRENT` env (the plugin passes it); standalone runs fall back to `current.txt`, then a live `hyprpaper listactive` / `swww query` probe.
-- **1.2.0** — glass carousel over the live blurred backdrop (counter with progress bar, caption pill, glow halo, roulette button); `src/` split into single-responsibility modules.
-- **1.1.0** — crash hardening: no exception ever escapes into the compositor, graceful init on Hyprland version mismatch, config null guards, unload gating, self-owned detached threads, cached backend probe; new `wallswitcher:info` dispatcher.
-
-## Project layout
-
-```
-src/main.cpp          — plugin entry: PLUGIN_INIT / PLUGIN_EXIT only
-src/globals.hpp/.cpp  — shared state: PHANDLE, G_EXITING, config handles
-src/util.hpp/.cpp     — strings/paths: expandUser, shellQuote, trim, toLower, isImage, baseName
-src/config.hpp/.cpp   — config accessors: cfgFolder, validatedFit
-src/wallpapers.hpp/.cpp — folder scan: listWallpapers, indexOf
-src/state.hpp/.cpp    — current.txt: stateFile, loadCurrent, saveCurrent
-src/exec.hpp/.cpp     — compositor-safe side effects: notify, runDetached
-src/backend.hpp/.cpp  — swww/hyprpaper: swwwAlive, effectiveBackend, applyWallpaper
-src/dispatchers.hpp/.cpp — wallswitcher:* dispatchers + guardDispatch + menu resolve
-src/lua_api.hpp/.cpp  — hl.plugin.wallswitcher.* Lua duplicates
-src/version.hpp       — plugin version (WALLSWITCHER_VERSION)
-scripts/wallmenu.sh       — unified menu: QML carousel → wofi grid → rofi grid
-carousel/carousel.qml     — animated PathView carousel (QtQuick, run with qml6)
-carousel/carousel-data.js — generated wallpaper list (var files = [...]), rewritten on open
-styles/wofi-wall.css      — card theme for the wofi fallback only
-examples/hyprland.conf.example — annotated config (classic syntax)
-Makefile                  — make → wallswitcher.so (shared, PIC, C++23)
-hyprpm.toml               — hyprpm metadata (build = ["make all"])
-```
-
-## Development and verification
-
-No display needed for the basics:
+Still failing? Check:
 
 ```bash
-bash -n scripts/wallmenu.sh
-qmllint carousel/carousel.qml
+hyprctl plugin list
+hyprctl configerrors
+cat ~/.cache/xHyprland-wpp/current.txt
 ```
 
-Offscreen carousel smoke test (needs a `carousel-data.js` with real image files next to the QML; wrap in `script -qec …` — same pty trick as the wrapper, otherwise `console.log` is suppressed):
+## 8. Uninstall
 
 ```bash
-QT_QPA_PLATFORM=offscreen timeout 20 script -qec "qml6 carousel/carousel.qml -- --smoke" /dev/null
-QT_QPA_PLATFORM=offscreen timeout 20 script -qec "qml6 carousel/carousel.qml -- --smoke-select 0" /dev/null  # prints SELECT:<path>
-QT_QPA_PLATFORM=offscreen timeout 20 script -qec "qml6 carousel/carousel.qml -- --smoke-roulette" /dev/null # prints ROULETTE landed=<i> steps=<n>, never SELECT
+hyprctl plugin unload ~/.config/hypr/plugins/wallswitcher.so
+rm ~/.config/hypr/plugins/wallswitcher.so
+rm ~/.config/hypr/scripts/wallmenu.sh ~/.config/hypr/scripts/carousel.qml ~/.config/hypr/scripts/wofi-wall.css
+rm ~/.local/bin/xhyprland-wpp-menu
 ```
 
-Visual check (renders the real thing on the running compositor, auto-quits after the entrance):
-
-```bash
-timeout 25 script -qec "qml6 carousel/carousel.qml -- --shot /tmp/shot.png" /dev/null  # needs carousel-data.js with real files
-```
+Then remove the `plugin:wallswitcher:*` lines and keybindings from your Hyprland config.
