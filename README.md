@@ -6,6 +6,7 @@ Native Hyprland plugin for switching wallpapers from a single folder on all moni
 - `wallswitcher:set <path | filename | relative-path | index>` — set a specific wallpaper
 - `wallswitcher:menu` — full-screen animated carousel with live previews
 - `wallswitcher:current` — show the current wallpaper in a notification
+- `wallswitcher:info` — count, backend, and current position (`3/12: name.jpg`)
 - Backend `auto`: uses `swww` when its daemon is running, otherwise `hyprpaper`
 
 Works with classic `hyprland.conf` and with the Lua config (`hl.plugin.wallswitcher.*`).
@@ -169,6 +170,7 @@ Menu environment overrides (`wallmenu.sh` only):
 | `wallswitcher:set` | absolute path, `filename.ext`, path relative to `folder`, or numeric index (`0..n-1` in sorted order) |
 | `wallswitcher:menu` | — (launches `wallmenu.sh` detached with `WALL_DIR` from config) |
 | `wallswitcher:current` | — (notification with the path from the state file) |
+| `wallswitcher:info` | — (notification: count, backend, current `i/n: name`) |
 
 ```bash
 hyprctl dispatch wallswitcher:next
@@ -179,6 +181,7 @@ hyprctl dispatch wallswitcher:set "night.jpg"
 hyprctl dispatch wallswitcher:set 3
 hyprctl dispatch wallswitcher:menu
 hyprctl dispatch wallswitcher:current
+hyprctl dispatch wallswitcher:info
 ```
 
 ### Lua functions (Lua config / `hyprctl eval`)
@@ -190,6 +193,7 @@ hl.plugin.wallswitcher.random()
 hl.plugin.wallswitcher.set("/home/user/Pictures/Wallpapers/night.jpg")
 hl.plugin.wallswitcher.menu()
 hl.plugin.wallswitcher.current()
+hl.plugin.wallswitcher.info()
 ```
 
 From the shell under a Lua config, `hyprctl dispatch wallswitcher:...` does not resolve (it routes through Lua eval). Use:
