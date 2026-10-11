@@ -21,6 +21,10 @@ Window {
     property int cardW: 480
     property int cardH: 300
     property string currentFile: (typeof WallData.current === "string") ? WallData.current : ""
+    property string layerAFile: (typeof WallData.current === "string") ? WallData.current : ""
+    property string layerBFile: ""
+    property bool showingA: true
+    property string pendingFile: ""
 
     // Entrance animation clock: 0 → grows by 0.016 every 16ms
     property real enterClock: 0
@@ -49,6 +53,54 @@ Window {
         if (wallModel.count === 0 || view.currentIndex < 0 || view.currentIndex >= wallModel.count)
             return "";
         return wallModel.get(view.currentIndex).filePath;
+    }
+
+    // Backdrop follows the highlighted (not yet applied) card.
+    // Load-then-fade: the hidden layer takes the new source, and the visible
+    // layer only flips once the image reports Ready. Toggling immediately
+    // would crossfade into a still-loading (blank) image, so the backdrop
+    // would trail one step behind while flipping.
+    function requestPreview() {
+        var p = currentPath();
+        if (p === "")
+            return;
+        var visible = showingA ? layerAFile : layerBFile;
+        if (visible === p) {
+            pendingFile = "";
+            return;
+        }
+        pendingFile = p;
+        if (showingA) {
+            if (layerBFile === p && backSrcB.status === Image.Ready) {
+                pendingFile = "";
+                showingA = false;
+            } else {
+                layerBFile = p;
+            }
+        } else {
+            if (layerAFile === p && backSrcA.status === Image.Ready) {
+                pendingFile = "";
+                showingA = true;
+            } else {
+                layerAFile = p;
+            }
+        }
+    }
+
+    function confirmPreview(tag) {
+        if (pendingFile === "")
+            return;
+        if (tag === "A") {
+            if (showingA || layerAFile !== pendingFile || backSrcA.status !== Image.Ready)
+                return;
+            pendingFile = "";
+            showingA = true;
+        } else {
+            if (!showingA || layerBFile !== pendingFile || backSrcB.status !== Image.Ready)
+                return;
+            pendingFile = "";
+            showingA = false;
+        }
     }
 
     // Roulette: smooth spin-up, 3 laps, smooth slowdown on a random one.
@@ -92,26 +144,99 @@ Window {
             color: "#0b0b0e"
         }
 
-        // ── live backdrop: current wallpaper, blurred + darkened ──
-        Image {
-            id: backdropSrc
+        // ── live backdrop: follows the highlighted card, blurred + crossfade ──
+        Item {
+            id: backdropStack
             anchors.fill: parent
-            source: root.currentFile === "" ? "" : "file://" + root.currentFile
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            cache: false
-        }
-        MultiEffect {
-            id: backdropFx
-            source: backdropSrc
-            anchors.fill: parent
-            anchors.margins: -70
-            autoPaddingEnabled: true
-            blurEnabled: true
-            blurMax: 64
-            blur: 0.45
-            brightness: 0.06
             opacity: enterBg
+            Image {
+                id: backSrcA
+                anchors.fill: parent
+                source: root.layerAFile === "" ? "" : "file://" + root.layerAFile
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                cache: false
+                onStatusChanged: {
+                    if (status === Image.Ready)
+                        root.confirmPreview("A");
+                    else if (status === Image.Error && root.layerAFile === root.pendingFile) {
+                        console.log("PREVIEWERR " + root.layerAFile);
+                        root.pendingFile = "";
+                    }
+                }
+            }
+            MultiEffect {
+                id: fxA
+                source: backSrcA
+                anchors.fill: parent
+                anchors.margins: -120
+                autoPaddingEnabled: true
+                blurEnabled: true
+                blurMax: 64
+                blur: 0.45
+                brightness: 0.06
+                opacity: root.showingA ? 1 : 0
+                scale: root.showingA ? 1.0 : 1.06
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: 450
+                        easing.type: Easing.InOutQuad
+                    }
+                }
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: 1200
+                        easing.type: Easing.OutCubic
+                    }
+                }
+            }
+            Image {
+                id: backSrcB
+                anchors.fill: parent
+                source: root.layerBFile === "" ? "" : "file://" + root.layerBFile
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                cache: false
+                onStatusChanged: {
+                    if (status === Image.Ready)
+                        root.confirmPreview("B");
+                    else if (status === Image.Error && root.layerBFile === root.pendingFile) {
+                        console.log("PREVIEWERR " + root.layerBFile);
+                        root.pendingFile = "";
+                    }
+                }
+            }
+            MultiEffect {
+                id: fxB
+                source: backSrcB
+                anchors.fill: parent
+                anchors.margins: -120
+                autoPaddingEnabled: true
+                blurEnabled: true
+                blurMax: 64
+                blur: 0.45
+                brightness: 0.06
+                opacity: root.showingA ? 0 : 1
+                scale: root.showingA ? 1.06 : 1.0
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: 450
+                        easing.type: Easing.InOutQuad
+                    }
+                }
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: 1200
+                        easing.type: Easing.OutCubic
+                    }
+                }
+            }
+        }
+        Timer {
+            id: previewDebounce
+            interval: 80
+            repeat: false
+            onTriggered: root.requestPreview()
         }
         // Dim + top/bottom vignette so cards and text always read well
         Rectangle {
@@ -301,6 +426,7 @@ Window {
             highlightMoveDuration: 180
             cacheItemCount: 4
             maximumFlickVelocity: 2000
+            onCurrentIndexChanged: previewDebounce.restart()
             path: Path {
                 startX: -root.cardW / 2
                 startY: root.height / 2
@@ -472,6 +598,7 @@ Window {
     }
 
     property int selectIndex: -1
+    property int previewIndex: -1
     property bool smokeRoulette: false
     property string shotPath: ""
     Timer {
@@ -479,6 +606,48 @@ Window {
         interval: 500
         repeat: false
         onTriggered: confirm(selectIndex)
+    }
+    Timer {
+        id: previewTimer
+        interval: 300
+        repeat: false
+        onTriggered: view.currentIndex = previewIndex
+    }
+    Timer {
+        id: previewCheck
+        interval: 1200
+        repeat: false
+        onTriggered: {
+            var vis = root.showingA ? root.layerAFile : root.layerBFile;
+            console.log("PREVIEW visible=" + vis + " expected=" + currentPath());
+            Qt.quit();
+        }
+    }
+    property var previewSteps: []
+    property int previewStep: -1
+    Timer {
+        id: previewSeqTimer
+        interval: 700
+        repeat: true
+        onTriggered: {
+            previewStep++;
+            if (previewStep >= previewSteps.length) {
+                previewSeqTimer.stop();
+                Qt.quit();
+                return;
+            }
+            view.currentIndex = previewSteps[previewStep];
+            previewSeqCheck.restart();
+        }
+    }
+    Timer {
+        id: previewSeqCheck
+        interval: 600
+        repeat: false
+        onTriggered: {
+            var vis = root.showingA ? root.layerAFile : root.layerBFile;
+            console.log("PREVIEWSEQ step=" + previewStep + " visible=" + vis + " expected=" + currentPath());
+        }
     }
     Timer {
         id: shotTimer
@@ -524,6 +693,10 @@ Window {
             }
             view.currentIndex = initIdx;
         }
+        // Backdrop starts on the highlighted card (no crossfade at launch).
+        root.layerAFile = currentPath() !== "" ? currentPath() : root.currentFile;
+        root.layerBFile = "";
+        root.showingA = true;
         enterTimer.start();
         var args = Qt.application.arguments;
         if (args.indexOf("--smoke") !== -1) {
@@ -535,6 +708,19 @@ Window {
         if (selPos !== -1 && selPos + 1 < args.length) {
             selectIndex = parseInt(args[selPos + 1], 10);
             selectTimer.start();
+        }
+        var prevPos = args.indexOf("--smoke-preview");
+        if (prevPos !== -1 && prevPos + 1 < args.length) {
+            previewIndex = parseInt(args[prevPos + 1], 10);
+            previewTimer.start();
+            previewCheck.start();
+        }
+        var seqPos = args.indexOf("--smoke-preview-seq");
+        if (seqPos !== -1 && seqPos + 1 < args.length) {
+            var parts = args[seqPos + 1].split(",");
+            for (var s = 0; s < parts.length; ++s)
+                previewSteps.push(parseInt(parts[s], 10));
+            previewSeqTimer.start();
         }
         smokeRoulette = args.indexOf("--smoke-roulette") !== -1;
         if (smokeRoulette)

@@ -18,6 +18,7 @@
   falls back to wofi grid, then rofi. Parses `SELECT:` lines from stdout.
 - `carousel/carousel.qml` — animated PathView carousel (QtQuick, run with `qml6`).
   Data via `carousel-data.js` (`var files = [...]`), rewritten by the script each launch.
+  Backdrop is double-buffered: it crossfades to the highlighted (not applied) card.
 - `styles/wofi-wall.css` — theme for the wofi fallback only.
 
 ## Gotchas (all verified the hard way)
@@ -61,8 +62,10 @@
 - `bash -n scripts/wallmenu.sh`, `qmllint carousel/carousel.qml`
 - Offscreen run (needs a `carousel-data.js` with real files next to the QML):
   `QT_QPA_PLATFORM=offscreen timeout 20 qml6 carousel.qml -- --smoke` → quits via timer;
-  `--smoke-select N` → prints `SELECT:<path>`; `--smoke-roulette` → prints
-  `ROULETTE landed=<i> steps=<n>` and never `SELECT`. Wrap in
+  `--smoke-select N` → prints `SELECT:<path>`; `--smoke-preview N` → prints
+  `PREVIEW visible=<path> expected=<path>` (backdrop follows highlight);
+  `--smoke-preview-seq i,j,k` → prints one `PREVIEWSEQ` per flip while browsing;
+  `--smoke-roulette` → prints `ROULETTE landed=<i> steps=<n>` and never `SELECT`. Wrap in
   `script -qec ...` (pty) or console output is suppressed — same as the wrapper does.
 - Live checks need the user's screen: `hyprctl plugin list`, `hyprctl hyprpaper listactive`,
   `hyprctl configerrors`, `~/.cache/xHyprland-wpp/current.txt`.
