@@ -15,16 +15,23 @@ Window {
     visible: true
     visibility: Window.FullScreen
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
-    color: "#0b0b0e"
+    color: "#08080c"
     title: "wallswitcher"
 
-    property int cardW: 480
-    property int cardH: 300
+    property int cardW: Math.min(560, Math.round(width * 0.52))
+    property int cardH: Math.round(cardW * 0.625)
     property string currentFile: (typeof WallData.current === "string") ? WallData.current : ""
+
+    // Accent palette (cyan → violet → pink)
+    property color accentA: "#67e8f9"
+    property color accentB: "#a78bfa"
+    property color accentC: "#f0abfc"
 
     // Entrance animation clock: 0 → grows by 0.016 every 16ms
     property real enterClock: 0
     property real enterBg: Math.max(0, Math.min(1, enterClock / 0.5))
+    property real enterE: 1 - Math.pow(1 - enterBg, 3)
+    property int enterRise: Math.round((1 - enterE) * 26)
     Timer {
         id: enterTimer
         interval: 16
@@ -43,6 +50,37 @@ Window {
     function baseName(p) {
         var i = p.lastIndexOf("/");
         return i >= 0 ? p.slice(i + 1) : p;
+    }
+    function nameNoExt(p) {
+        var b = baseName(p);
+        var d = b.lastIndexOf(".");
+        return d > 0 ? b.slice(0, d) : b;
+    }
+    function extOf(p) {
+        var b = baseName(p);
+        var d = b.lastIndexOf(".");
+        return d > 0 ? b.slice(d + 1).toUpperCase() : "";
+    }
+    function folderName() {
+        if (wallModel.count === 0)
+            return "";
+        var f = wallModel.get(0).filePath;
+        var i = f.lastIndexOf("/");
+        if (i <= 0)
+            return "";
+        var dir = f.slice(0, i);
+        var j = dir.lastIndexOf("/");
+        return j >= 0 ? dir.slice(j + 1) : dir;
+    }
+    function pad2(n) {
+        return (n < 10 ? "0" : "") + n;
+    }
+    function isCurrentPath(p) {
+        if (p === "" || root.currentFile === "")
+            return false;
+        if (p === root.currentFile)
+            return true;
+        return baseName(p) === baseName(root.currentFile);
     }
 
     function currentPath() {
@@ -89,10 +127,10 @@ Window {
 
         Rectangle {
             anchors.fill: parent
-            color: "#0b0b0e"
+            color: "#08080c"
         }
 
-        // ── live backdrop: current wallpaper, blurred + darkened ──
+        // ── live backdrop: current wallpaper, blurred + darkened, slow Ken Burns drift ──
         Image {
             id: backdropSrc
             anchors.fill: parent
@@ -100,6 +138,21 @@ Window {
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             cache: false
+            SequentialAnimation on scale {
+                loops: Animation.Infinite
+                NumberAnimation {
+                    from: 1.0
+                    to: 1.09
+                    duration: 26000
+                    easing.type: Easing.InOutSine
+                }
+                NumberAnimation {
+                    from: 1.09
+                    to: 1.0
+                    duration: 26000
+                    easing.type: Easing.InOutSine
+                }
+            }
         }
         MultiEffect {
             id: backdropFx
@@ -109,26 +162,125 @@ Window {
             autoPaddingEnabled: true
             blurEnabled: true
             blurMax: 64
-            blur: 0.45
-            brightness: 0.06
+            blur: 0.62
+            brightness: 0.05
+            saturation: 1.15
             opacity: enterBg
         }
+
+        // ── aurora orbs: soft drifting color blobs over the blur (cheap layered discs) ──
+        Item {
+            id: orbLayer
+            anchors.fill: parent
+            opacity: 0.5 * enterBg
+            Item {
+                id: orbA
+                width: 560
+                height: 560
+                y: Math.round(root.height * 0.08)
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 560
+                    height: 560
+                    radius: 280
+                    color: "#0e7490"
+                    opacity: 0.20
+                }
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 380
+                    height: 380
+                    radius: 190
+                    color: "#22d3ee"
+                    opacity: 0.16
+                }
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 210
+                    height: 210
+                    radius: 105
+                    color: "#67e8f9"
+                    opacity: 0.16
+                }
+                SequentialAnimation on x {
+                    loops: Animation.Infinite
+                    NumberAnimation {
+                        from: -160
+                        to: 240
+                        duration: 21000
+                        easing.type: Easing.InOutSine
+                    }
+                    NumberAnimation {
+                        from: 240
+                        to: -160
+                        duration: 21000
+                        easing.type: Easing.InOutSine
+                    }
+                }
+            }
+            Item {
+                id: orbB
+                width: 620
+                height: 620
+                y: Math.round(root.height * 0.52)
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 620
+                    height: 620
+                    radius: 310
+                    color: "#6d28d9"
+                    opacity: 0.22
+                }
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 420
+                    height: 420
+                    radius: 210
+                    color: "#a78bfa"
+                    opacity: 0.15
+                }
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 230
+                    height: 230
+                    radius: 115
+                    color: "#f0abfc"
+                    opacity: 0.13
+                }
+                SequentialAnimation on x {
+                    loops: Animation.Infinite
+                    NumberAnimation {
+                        from: root.width - 380
+                        to: root.width - 780
+                        duration: 26000
+                        easing.type: Easing.InOutSine
+                    }
+                    NumberAnimation {
+                        from: root.width - 780
+                        to: root.width - 380
+                        duration: 26000
+                        easing.type: Easing.InOutSine
+                    }
+                }
+            }
+        }
+
         // Dim + top/bottom vignette so cards and text always read well
         Rectangle {
             anchors.fill: parent
             color: "#000000"
-            opacity: 0.3 * enterBg
+            opacity: 0.42 * enterBg
         }
         Rectangle {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            height: Math.round(root.height * 0.35)
+            height: Math.round(root.height * 0.32)
             opacity: enterBg
             gradient: Gradient {
                 GradientStop {
                     position: 0.0
-                    color: "#d9000000"
+                    color: "#e6000000"
                 }
                 GradientStop {
                     position: 1.0
@@ -140,7 +292,7 @@ Window {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            height: Math.round(root.height * 0.4)
+            height: Math.round(root.height * 0.42)
             opacity: enterBg
             gradient: Gradient {
                 GradientStop {
@@ -149,7 +301,7 @@ Window {
                 }
                 GradientStop {
                     position: 1.0
-                    color: "#d9000000"
+                    color: "#e6000000"
                 }
             }
         }
@@ -159,108 +311,350 @@ Window {
                 console.log("CANCEL");
                 Qt.quit();
             }
+            onWheel: function (wheel) {
+                if (wheel.angleDelta.y === 0)
+                    return;
+                stopSpin();
+                if (wheel.angleDelta.y > 0)
+                    view.decrementCurrentIndex();
+                else
+                    view.incrementCurrentIndex();
+            }
         }
 
-        // ── header: counter + progress ──
+        // ── header: brand + counter + gradient progress ──
         Column {
+            z: 10
             anchors.top: parent.top
-            anchors.topMargin: 34
+            anchors.topMargin: 30 + enterRise
             anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 12
+            spacing: 10
             opacity: enterBg
-            Text {
+            Row {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: "wallswitcher"
-                color: "#ffffff"
-                opacity: 0.4
-                font.pixelSize: 13
+                spacing: 8
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 7
+                    height: 7
+                    radius: 4
+                    color: root.accentA
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "W A L L S W I T C H E R"
+                    color: "#ffffff"
+                    opacity: 0.55
+                    font.pixelSize: 13
+                    font.weight: Font.Medium
+                }
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 7
+                    height: 7
+                    radius: 4
+                    color: root.accentC
+                }
             }
-            Text {
+            Row {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: view.count === 0 ? "0 / 0" : (view.currentIndex + 1) + "  /  " + view.count
-                color: "#ffffff"
-                opacity: 0.92
-                font.pixelSize: 26
-                font.weight: Font.DemiBold
+                spacing: 8
+                Text {
+                    anchors.baseline: parent.bottom
+                    text: view.count === 0 ? "00" : pad2(view.currentIndex + 1)
+                    color: "#ffffff"
+                    font.pixelSize: 34
+                    font.weight: Font.Bold
+                }
+                Text {
+                    anchors.baseline: parent.bottom
+                    anchors.baselineOffset: -4
+                    text: view.count === 0 ? "/ 00" : "/ " + pad2(view.count)
+                    color: "#ffffff"
+                    opacity: 0.45
+                    font.pixelSize: 18
+                }
             }
-            Rectangle {
+            Item {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 180
-                height: 3
-                radius: 2
-                color: "#26ffffff"
+                width: 220
+                height: 5
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 3
+                    color: "#26ffffff"
+                }
                 Rectangle {
                     width: view.count === 0 ? 0 : parent.width * (view.currentIndex + 1) / view.count
                     height: parent.height
-                    radius: 2
-                    color: "#d9ffffff"
+                    radius: 3
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop {
+                            position: 0.0
+                            color: root.accentA
+                        }
+                        GradientStop {
+                            position: 0.55
+                            color: root.accentB
+                        }
+                        GradientStop {
+                            position: 1.0
+                            color: root.accentC
+                        }
+                    }
                 }
             }
         }
 
-        // ── caption pill under the centered card ──
+        // ── caption: CURRENT badge + filename + folder chip ──
         Rectangle {
             id: captionPill
+            z: 10
             anchors.horizontalCenter: parent.horizontalCenter
-            y: Math.round(root.height / 2 + root.cardH / 2 + 34)
-            width: captionText.implicitWidth + 48
-            height: 42
-            radius: 21
-            color: "#b3121216"
+            y: Math.round(root.height / 2 + root.cardH / 2 + 52 + enterRise)
+            width: Math.min(captionRow.implicitWidth + 52, root.width - 80)
+            height: 52
+            radius: 26
+            color: "#b3121218"
             border.width: 1
-            border.color: "#2effffff"
+            border.color: "#33ffffff"
             opacity: enterBg
-            Text {
-                id: captionText
+            Row {
+                id: captionRow
                 anchors.centerIn: parent
-                text: baseName(currentPath())
-                color: "#f4f4f6"
-                font.pixelSize: 16
+                spacing: 10
+                Rectangle {
+                    id: currentBadge
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: isCurrentPath(currentPath())
+                    width: badgeText.implicitWidth + 22
+                    height: 26
+                    radius: 13
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop {
+                            position: 0.0
+                            color: "#67e8f9"
+                        }
+                        GradientStop {
+                            position: 1.0
+                            color: "#a78bfa"
+                        }
+                    }
+                    Text {
+                        id: badgeText
+                        anchors.centerIn: parent
+                        text: "● CURRENT"
+                        color: "#0b0b10"
+                        font.pixelSize: 12
+                        font.weight: Font.Bold
+                    }
+                }
+                Text {
+                    id: captionTitle
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: view.count === 0 ? "No wallpapers" : nameNoExt(currentPath())
+                    color: "#f4f4f6"
+                    font.pixelSize: 17
+                    font.weight: Font.DemiBold
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: view.count > 0 && extOf(currentPath()) !== ""
+                    text: extOf(currentPath())
+                    color: "#ffffff"
+                    opacity: 0.4
+                    font.pixelSize: 12
+                    font.weight: Font.Medium
+                }
+            }
+        }
+        Text {
+            z: 10
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: captionPill.y + captionPill.height + 8
+            text: folderName() === "" ? "" : "▸ " + folderName() + (spinning ? "   •   shuffling…" : "")
+            color: "#ffffff"
+            opacity: 0.42 * enterBg
+            font.pixelSize: 13
+        }
+
+        // ── filmstrip: synced thumbnails, click to jump ──
+        ListView {
+            id: strip
+            z: 10
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: Math.round(root.height / 2 + root.cardH / 2 + 122 + enterRise)
+            width: Math.min(root.width - 120, wallModel.count * 84)
+            height: 64
+            visible: wallModel.count > 1
+            opacity: enterBg
+            orientation: ListView.Horizontal
+            model: wallModel
+            interactive: false
+            spacing: 8
+            preferredHighlightBegin: width / 2 - 38
+            preferredHighlightEnd: width / 2 - 38
+            highlightRangeMode: ListView.StrictlyEnforceRange
+            highlightMoveDuration: 180
+            delegate: Item {
+                width: 76
+                height: 60
+                property bool isCur: index === strip.currentIndex
+                scale: isCur ? 1.12 : 1.0
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: 160
+                        easing.type: Easing.OutQuad
+                    }
+                }
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 12
+                    color: "#14141a"
+                    border.width: isCur ? 2 : 1
+                    border.color: isCur ? root.accentB : "#22ffffff"
+                    opacity: isCur ? 1.0 : 0.55
+                    Image {
+                        anchors.fill: parent
+                        anchors.margins: 3
+                        source: "file://" + filePath
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        cache: true
+                        smooth: true
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            stopSpin();
+                            view.currentIndex = index;
+                        }
+                    }
+                }
             }
         }
 
-        // ── hint pill at the bottom ──
-        Rectangle {
+        // ── empty state ──
+        Text {
+            z: 10
+            anchors.centerIn: parent
+            visible: wallModel.count === 0
+            text: "No images found"
+            color: "#ffffff"
+            opacity: 0.5
+            font.pixelSize: 22
+        }
+
+        // ── hint chips at the bottom ──
+        Row {
+            z: 10
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: 28
+            anchors.bottomMargin: 26 + enterRise
             anchors.horizontalCenter: parent.horizontalCenter
-            width: hintText.implicitWidth + 44
-            height: 38
-            radius: 19
-            color: "#99101014"
-            border.width: 1
-            border.color: "#1fffffff"
+            spacing: 8
             opacity: enterBg
-            Text {
-                id: hintText
-                anchors.centerIn: parent
-                text: "← →  browse   •   R — roulette   •   Enter — apply   •   Esc — cancel"
-                color: "#ffffff"
-                opacity: 0.6
-                font.pixelSize: 14
+            Repeater {
+                model: [["← →", "browse"], ["R", "roulette"], ["Enter", "apply"], ["Esc", "cancel"]]
+                delegate: Row {
+                    spacing: 7
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: keyText.implicitWidth + 18
+                        height: 30
+                        radius: 9
+                        color: "#1a1a22"
+                        border.width: 1
+                        border.color: "#30ffffff"
+                        Text {
+                            id: keyText
+                            anchors.centerIn: parent
+                            text: modelData[0]
+                            color: "#ffffff"
+                            opacity: 0.9
+                            font.pixelSize: 13
+                            font.weight: Font.Bold
+                        }
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: modelData[1]
+                        color: "#ffffff"
+                        opacity: 0.45
+                        font.pixelSize: 13
+                    }
+                    Item {
+                        width: 6
+                        height: 1
+                    }
+                }
             }
         }
 
-        // ── round roulette button, bottom right ──
+        // ── roulette pill, bottom right ──
         Rectangle {
             id: spinBtn
+            z: 10
             anchors.right: parent.right
             anchors.rightMargin: 38
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: 24
-            width: 58
+            anchors.bottomMargin: 22
+            width: spinning ? 168 : 152
             height: 58
             radius: 29
-            color: spinning ? "#2a2a32" : "#141418"
+            color: spinning ? "#1d1d28" : "#14141a"
             border.width: spinning ? 2 : 1
-            border.color: spinning ? "#e6ffffff" : "#40ffffff"
+            border.color: spinning ? root.accentB : "#40ffffff"
             opacity: enterBg
-            Text {
+            Behavior on width {
+                NumberAnimation {
+                    duration: 180
+                    easing.type: Easing.OutQuad
+                }
+            }
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: spinning ? 2 : 4
+                radius: 27
+                visible: !spinning
+                opacity: 0.16
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop {
+                        position: 0.0
+                        color: root.accentA
+                    }
+                    GradientStop {
+                        position: 0.55
+                        color: root.accentB
+                    }
+                    GradientStop {
+                        position: 1.0
+                        color: root.accentC
+                    }
+                }
+            }
+            Row {
                 anchors.centerIn: parent
-                text: "R"
-                color: "#ffffff"
-                font.pixelSize: 23
-                font.weight: Font.Bold
+                spacing: 9
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "⟳"
+                    color: "#ffffff"
+                    font.pixelSize: 22
+                    font.weight: Font.Bold
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: spinning ? "shuffling…" : "Roulette"
+                    color: "#ffffff"
+                    opacity: spinning ? 0.75 : 0.9
+                    font.pixelSize: 15
+                    font.weight: Font.DemiBold
+                }
             }
             MouseArea {
                 anchors.fill: parent
@@ -274,18 +668,44 @@ Window {
                 target: spinBtn
                 property: "scale"
                 from: 1.0
-                to: 1.14
-                duration: 320
+                to: 1.07
+                duration: 300
                 easing.type: Easing.InOutQuad
             }
             NumberAnimation {
                 target: spinBtn
                 property: "scale"
-                from: 1.14
+                from: 1.07
                 to: 1.0
-                duration: 320
+                duration: 300
                 easing.type: Easing.InOutQuad
             }
+        }
+        // gentle breathing glow on the active card frame
+        SequentialAnimation {
+            running: !spinning && wallModel.count > 0
+            loops: Animation.Infinite
+            NumberAnimation {
+                target: glowPulse
+                property: "opacity"
+                from: 0.28
+                to: 0.55
+                duration: 1500
+                easing.type: Easing.InOutSine
+            }
+            NumberAnimation {
+                target: glowPulse
+                property: "opacity"
+                from: 0.55
+                to: 0.28
+                duration: 1500
+                easing.type: Easing.InOutSine
+            }
+        }
+        Rectangle {
+            id: glowPulse
+            visible: false
+            opacity: 0.4
         }
 
         PathView {
@@ -301,24 +721,31 @@ Window {
             highlightMoveDuration: 180
             cacheItemCount: 4
             maximumFlickVelocity: 2000
+            onCurrentIndexChanged: {
+                strip.currentIndex = currentIndex;
+                strip.positionViewAtIndex(currentIndex, ListView.Center);
+            }
+            // cover-flow valley: edges sink and tilt away from the center
             path: Path {
                 startX: -root.cardW / 2
-                startY: root.height / 2
+                startY: root.height / 2 + 120
                 PathAttribute {
                     name: "cardScale"
                     value: 0.52
                 }
                 PathAttribute {
                     name: "cardOpacity"
-                    value: 0.28
+                    value: 0.30
                 }
                 PathAttribute {
                     name: "cardAngle"
-                    value: -20
+                    value: -18
                 }
-                PathLine {
+                PathQuad {
                     x: root.width / 2
-                    y: root.height / 2
+                    y: root.height / 2 - 8
+                    controlX: root.width * 0.28
+                    controlY: root.height / 2 + 150
                 }
                 PathAttribute {
                     name: "cardScale"
@@ -332,9 +759,11 @@ Window {
                     name: "cardAngle"
                     value: 0
                 }
-                PathLine {
+                PathQuad {
                     x: root.width + root.cardW / 2
-                    y: root.height / 2
+                    y: root.height / 2 + 120
+                    controlX: root.width * 0.72
+                    controlY: root.height / 2 + 150
                 }
                 PathAttribute {
                     name: "cardScale"
@@ -342,11 +771,11 @@ Window {
                 }
                 PathAttribute {
                     name: "cardOpacity"
-                    value: 0.28
+                    value: 0.30
                 }
                 PathAttribute {
                     name: "cardAngle"
-                    value: 20
+                    value: 18
                 }
             }
 
@@ -374,6 +803,24 @@ Window {
             Keys.onPressed: {
                 if (event.key === Qt.Key_R)
                     startRoulette();
+                else if (event.key === Qt.Key_Home) {
+                    stopSpin();
+                    view.currentIndex = 0;
+                } else if (event.key === Qt.Key_End) {
+                    stopSpin();
+                    view.currentIndex = view.count - 1;
+                }
+            }
+            WheelHandler {
+                onWheel: function (event) {
+                    if (event.angleDelta.y === 0)
+                        return;
+                    stopSpin();
+                    if (event.angleDelta.y > 0)
+                        view.decrementCurrentIndex();
+                    else
+                        view.incrementCurrentIndex();
+                }
             }
         }
 
@@ -391,32 +838,53 @@ Window {
                 rotation: PathView.cardAngle
                 visible: PathView.onPath
                 z: PathView.isCurrentItem ? 5 : 0
-                // glow halo behind the centered card
+                // soft outer aura behind the centered card (breathes via glowPulse)
                 Rectangle {
                     anchors.fill: parent
-                    anchors.margins: -10
-                    radius: 32
-                    color: "#12ffffff"
-                    border.width: 1
-                    border.color: "#2effffff"
+                    anchors.margins: -22
+                    radius: 42
+                    color: root.accentB
+                    opacity: PathView.isCurrentItem ? glowPulse.opacity * 0.5 : 0
                     visible: PathView.isCurrentItem
                 }
                 // soft drop shadow
                 Rectangle {
                     x: 0
-                    y: 14
+                    y: 16
                     width: parent.width
                     height: parent.height
-                    radius: 24
+                    radius: 26
                     color: "#000000"
                     opacity: PathView.isCurrentItem ? 0.65 : 0.45
                 }
+                // gradient ring frame around the centered card
                 Rectangle {
                     anchors.fill: parent
-                    radius: 24
+                    anchors.margins: -3
+                    radius: 29
+                    visible: PathView.isCurrentItem
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop {
+                            position: 0.0
+                            color: root.accentA
+                        }
+                        GradientStop {
+                            position: 0.55
+                            color: root.accentB
+                        }
+                        GradientStop {
+                            position: 1.0
+                            color: root.accentC
+                        }
+                    }
+                }
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 26
                     color: "#101014"
-                    border.width: PathView.isCurrentItem ? 2 : 1
-                    border.color: PathView.isCurrentItem ? "#f2ffffff" : "#1fffffff"
+                    border.width: PathView.isCurrentItem ? 0 : 1
+                    border.color: "#1fffffff"
                     Image {
                         anchors.fill: parent
                         anchors.margins: 6
@@ -426,10 +894,67 @@ Window {
                         cache: true
                         smooth: true
                     }
+                    // glass shine across the top
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.leftMargin: 6
+                        anchors.rightMargin: 6
+                        anchors.topMargin: 6
+                        height: Math.round(parent.height * 0.34)
+                        radius: 18
+                        opacity: PathView.isCurrentItem ? 0.9 : 0.5
+                        gradient: Gradient {
+                            GradientStop {
+                                position: 0.0
+                                color: "#1effffff"
+                            }
+                            GradientStop {
+                                position: 1.0
+                                color: "#00ffffff"
+                            }
+                        }
+                    }
                     MouseArea {
                         anchors.fill: parent
                         onClicked: view.currentIndex = index
                         onDoubleClicked: confirm(index)
+                    }
+                }
+                // mirror reflection under the centered card
+                Item {
+                    visible: PathView.isCurrentItem
+                    y: parent.height + 10
+                    width: parent.width
+                    height: Math.round(parent.height * 0.36)
+                    clip: true
+                    opacity: 0.5
+                    Image {
+                        id: reflImg
+                        anchors.fill: parent
+                        source: "file://" + filePath
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        cache: true
+                        transform: Scale {
+                            yScale: -1
+                            origin.x: reflImg.width / 2
+                            origin.y: reflImg.height / 2
+                        }
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        gradient: Gradient {
+                            GradientStop {
+                                position: 0.0
+                                color: "#5908080c"
+                            }
+                            GradientStop {
+                                position: 1.0
+                                color: "#ff08080c"
+                            }
+                        }
                     }
                 }
             }
@@ -524,6 +1049,7 @@ Window {
             }
             view.currentIndex = initIdx;
         }
+        strip.currentIndex = view.currentIndex;
         enterTimer.start();
         var args = Qt.application.arguments;
         if (args.indexOf("--smoke") !== -1) {
