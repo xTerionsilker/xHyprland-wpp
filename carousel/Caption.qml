@@ -1,6 +1,6 @@
 import QtQuick
 
-// xHyprland-wpp — caption: index card with CURRENT block + filename +
+// xHyprland-wpp — caption: glass index card with CURRENT block + filename +
 // kind chips + folder line. Purely presentational: main computes all
 // strings and passes them in.
 Item {
@@ -22,8 +22,8 @@ Item {
     property string folderText: ""
     property bool spinning: false
     property real enterBg: 1
-    property color accentA: "#ffffff"
-    property color accentB: "#9d9d9d"
+    property color accentA: "#d8b4fe"
+    property color accentB: "#a855f7"
 
     Rectangle {
         id: captionPill
@@ -32,11 +32,30 @@ Item {
         y: captionRoot.captionY
         width: Math.min(captionRow.implicitWidth + 56, captionRoot.maxWidth)
         height: 56
-        radius: 14
-        color: "#e6101010"
+        radius: 28
+        color: "#9912002e"
         border.width: 1
-        border.color: "#2effffff"
+        border.color: "#55c084fc"
         opacity: captionRoot.enterBg
+        // iOS glass sheen: bright top edge fading into a purple base.
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            gradient: Gradient {
+                GradientStop {
+                    position: 0.0
+                    color: "#26ffffff"
+                }
+                GradientStop {
+                    position: 0.45
+                    color: "#00ffffff"
+                }
+                GradientStop {
+                    position: 1.0
+                    color: "#1aa855f7"
+                }
+            }
+        }
         Row {
             id: captionRow
             anchors.centerIn: parent
@@ -47,13 +66,23 @@ Item {
                 visible: captionRoot.isCurrent
                 width: badgeText.implicitWidth + 20
                 height: 26
-                radius: 6
-                color: "#f2f2f2"
+                radius: 13
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop {
+                        position: 0.0
+                        color: "#d8b4fe"
+                    }
+                    GradientStop {
+                        position: 1.0
+                        color: "#a855f7"
+                    }
+                }
                 Text {
                     id: badgeText
                     anchors.centerIn: parent
                     text: "● CURRENT"
-                    color: "#101010"
+                    color: "#0a0014"
                     font.family: "MesloLGLDZ Nerd Font Mono"
                     font.pixelSize: 11
                     font.weight: Font.Bold
@@ -63,7 +92,7 @@ Item {
                 id: captionTitle
                 anchors.verticalCenter: parent.verticalCenter
                 text: captionRoot.titleText
-                color: "#f2f2f2"
+                color: "#e9d5ff"
                 font.family: "Adwaita Sans"
                 font.pixelSize: 18
                 font.weight: Font.DemiBold
@@ -74,7 +103,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: captionRoot.showExt
                 text: captionRoot.extText
-                color: "#7a7a7a"
+                color: "#a78bfa"
                 font.family: "MesloLGLDZ Nerd Font Mono"
                 font.pixelSize: 12
                 font.weight: Font.Medium
@@ -84,15 +113,15 @@ Item {
                 visible: !captionRoot.isEmpty && captionRoot.kind === "video"
                 width: kindText.implicitWidth + 18
                 height: 26
-                radius: 6
-                color: "#12ffffff"
+                radius: 13
+                color: "#33a855f7"
                 border.width: 1
-                border.color: "#2effffff"
+                border.color: "#66c084fc"
                 Text {
                     id: kindText
                     anchors.centerIn: parent
                     text: "▶ VIDEO"
-                    color: "#ffffff"
+                    color: "#e9d5ff"
                     font.family: "MesloLGLDZ Nerd Font Mono"
                     font.pixelSize: 11
                     font.weight: Font.Bold
@@ -103,15 +132,15 @@ Item {
                 visible: !captionRoot.isEmpty && captionRoot.kind === "gif"
                 width: gifText.implicitWidth + 18
                 height: 26
-                radius: 6
-                color: "#12ffffff"
+                radius: 13
+                color: "#33a855f7"
                 border.width: 1
-                border.color: "#2effffff"
+                border.color: "#66c084fc"
                 Text {
                     id: gifText
                     anchors.centerIn: parent
                     text: "GIF"
-                    color: "#ffffff"
+                    color: "#e9d5ff"
                     font.family: "MesloLGLDZ Nerd Font Mono"
                     font.pixelSize: 11
                     font.weight: Font.Bold
@@ -124,7 +153,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         y: captionPill.y + captionPill.height + 8
         text: captionRoot.folderText === "" ? "" : "▸ " + captionRoot.folderText + (captionRoot.spinning ? "   •   shuffling…" : "")
-        color: "#7a7a7a"
+        color: "#a78bfa"
         opacity: captionRoot.enterBg
         font.family: "MesloLGLDZ Nerd Font Mono"
         font.pixelSize: 12

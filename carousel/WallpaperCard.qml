@@ -13,9 +13,9 @@ Item {
     property int cardH: 350
     property real enterClock: 1
     property int viewCurrent: 0
-    property color accentA: "#ffffff"
-    property color accentB: "#9d9d9d"
-    property color accentC: "#555555"
+    property color accentA: "#d8b4fe"
+    property color accentB: "#a855f7"
+    property color accentC: "#4c1d95"
     property string emptyGroupName: ""
 
     // First-frame thumbnail for videos ("" for stills / not yet generated).
@@ -46,7 +46,8 @@ Item {
         color: "#000000"
         opacity: PathView.isCurrentItem ? 0.6 : 0.4
     }
-    // Active ring: 2px white gradient, echoing the Hyprland active border.
+    // Active ring: 2px purple gradient, echoing the Hyprland active border.
+    // Plus a soft outer purple glow on the centered card (glass deck).
     Rectangle {
         anchors.fill: parent
         anchors.margins: -2
@@ -70,10 +71,19 @@ Item {
     }
     Rectangle {
         anchors.fill: parent
+        anchors.margins: -8
+        radius: 22
+        visible: PathView.isCurrentItem
+        color: "transparent"
+        border.width: 1
+        border.color: "#44a855f7"
+    }
+    Rectangle {
+        anchors.fill: parent
         radius: 14
-        color: "#161616"
+        color: "#140a1e"
         border.width: PathView.isCurrentItem ? 0 : 1
-        border.color: "#1fffffff"
+        border.color: "#44c084fc"
         // Empty group placeholder card.
         Column {
             anchors.centerIn: parent
@@ -82,7 +92,7 @@ Item {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: "EMPTY"
-                color: "#f2f2f2"
+                color: "#e9d5ff"
                 opacity: 0.8
                 font.family: "MesloLGLDZ Nerd Font Mono"
                 font.pixelSize: 26
@@ -92,7 +102,7 @@ Item {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: "no files in " + cardRoot.emptyGroupName.toLowerCase()
-                color: "#7a7a7a"
+                color: "#a78bfa"
                 font.family: "MesloLGLDZ Nerd Font Mono"
                 font.pixelSize: 12
             }
@@ -107,7 +117,7 @@ Item {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: "▶"
-                color: "#f2f2f2"
+                color: "#e9d5ff"
                 opacity: 0.9
                 font.pixelSize: 56
                 font.weight: Font.Bold
@@ -116,7 +126,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: parent.width
                 text: filePath === "" ? "" : WallUtils.nameNoExt(filePath)
-                color: "#f2f2f2"
+                color: "#e9d5ff"
                 font.family: "Adwaita Sans"
                 font.pixelSize: 17
                 font.weight: Font.DemiBold
@@ -127,7 +137,7 @@ Item {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: "VIDEO"
-                color: "#7a7a7a"
+                color: "#a78bfa"
                 font.family: "MesloLGLDZ Nerd Font Mono"
                 font.pixelSize: 11
                 font.weight: Font.Bold
@@ -173,9 +183,9 @@ Item {
                 width: 60
                 height: 60
                 radius: 30
-                color: "#99000000"
+                color: "#991e0a33"
                 border.width: 2
-                border.color: "#f2f2f2"
+                border.color: "#d8b4fe"
                 Text {
                     anchors.centerIn: parent
                     anchors.horizontalCenterOffset: 2
@@ -192,10 +202,10 @@ Item {
                 anchors.bottomMargin: 16
                 width: videoChipText.implicitWidth + 18
                 height: 24
-                radius: 6
-                color: "#99000000"
+                radius: 12
+                color: "#991e0a33"
                 border.width: 1
-                border.color: "#44ffffff"
+                border.color: "#66c084fc"
                 Text {
                     id: videoChipText
                     anchors.centerIn: parent
@@ -242,11 +252,11 @@ Item {
             gradient: Gradient {
                 GradientStop {
                     position: 0.0
-                    color: "#66101010"
+                    color: "#660a0014"
                 }
                 GradientStop {
                     position: 1.0
-                    color: "#ff101010"
+                    color: "#ff0a0014"
                 }
             }
         }

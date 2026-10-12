@@ -9,7 +9,7 @@ ListView {
     property real enterBg: 1
     property real stripY: 0
     property real maxWidth: 800
-    property color accent: "#9d9d9d"
+    property color accent: "#a855f7"
 
     signal jumped(int idx)
 
@@ -44,9 +44,9 @@ ListView {
         Rectangle {
             anchors.fill: parent
             radius: 10
-            color: "#161616"
+            color: "#9912002e"
             border.width: isCur ? 2 : 1
-            border.color: isCur ? "#f2f2f2" : "#1fffffff"
+            border.color: isCur ? "#d8b4fe" : "#44c084fc"
             opacity: isCur ? 1.0 : 0.5
             Image {
                 anchors.fill: parent

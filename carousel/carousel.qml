@@ -16,10 +16,10 @@ import "WallUtils.js" as WallUtils
 //
 // Layout (one component per file, same directory):
 //   Backdrop.qml      — blurred wallpaper + orbs + vignette + click/wheel
-//   Header.qml        — brand + counter + progress + group tabs
+//   Header.qml        — glass group tabs with per-group totals
 //   Caption.qml       — CURRENT badge + filename + folder line
 //   Filmstrip.qml     — synced thumbnails, click to jump
-//   WallpaperCard.qml — main PathView card delegate
+//   WallpaperCard.qml — main PathView card delegate (glass deck stack)
 //   HintBar.qml       — key hint chips
 //   RouletteButton.qml— shuffle pill
 //   WallUtils.js      — pure path/string helpers (.pragma library)
@@ -32,17 +32,18 @@ Window {
     visible: true
     visibility: Window.FullScreen
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
-    color: "#101010"
+    color: "#0a0014"
     title: "wallswitcher"
 
     property int cardW: Math.min(560, Math.round(width * 0.52))
     property int cardH: Math.round(cardW * 0.625)
     property string currentFile: (typeof WallData.current === "string") ? WallData.current : ""
 
-    // Accent palette, pure grays (white → silver → gray).
-    property color accentA: "#ffffff"
-    property color accentB: "#9d9d9d"
-    property color accentC: "#555555"
+    // Accent palette: black & purple Hyprland theme
+    // (lavender → purple → deep purple).
+    property color accentA: "#d8b4fe"
+    property color accentB: "#a855f7"
+    property color accentC: "#4c1d95"
 
     // Entrance animation clock: 0 → grows by 0.016 every 16ms
     property real enterClock: 0
@@ -335,17 +336,11 @@ Window {
         }
 
         Header {
-            currentIndex: view.currentIndex
-            itemCount: view.count
-            isEmpty: isEmptyGroup()
             groupIndex: root.groupIndex
             groupNames: root.groupNames
             groupCounts: root.groupCounts
             enterBg: root.enterBg
             enterRise: root.enterRise
-            accentA: root.accentA
-            accentB: root.accentB
-            accentC: root.accentC
             onGroupSelected: function (idx) {
                 setGroup(idx);
             }
@@ -435,27 +430,29 @@ Window {
             highlightMoveDuration: 180
             cacheItemCount: 4
             maximumFlickVelocity: 2000
-            // cover-flow valley: edges sink and tilt away from the center
+            // Glass deck: cards stack on top of each other with a small
+            // peek on each side; Left/Right (wheel, click) moves through
+            // the stack the same way as the old cover-flow did.
             path: Path {
-                startX: -root.cardW / 2
-                startY: root.height / 2 + 120
+                startX: root.width / 2 - 150
+                startY: root.height / 2 + 48
                 PathAttribute {
                     name: "cardScale"
-                    value: 0.52
+                    value: 0.82
                 }
                 PathAttribute {
                     name: "cardOpacity"
-                    value: 0.30
+                    value: 0.35
                 }
                 PathAttribute {
                     name: "cardAngle"
-                    value: -18
+                    value: -6
                 }
                 PathQuad {
                     x: root.width / 2
                     y: root.height / 2 - 8
-                    controlX: root.width * 0.28
-                    controlY: root.height / 2 + 150
+                    controlX: root.width * 0.38
+                    controlY: root.height / 2 + 62
                 }
                 PathAttribute {
                     name: "cardScale"
@@ -470,22 +467,22 @@ Window {
                     value: 0
                 }
                 PathQuad {
-                    x: root.width + root.cardW / 2
-                    y: root.height / 2 + 120
-                    controlX: root.width * 0.72
-                    controlY: root.height / 2 + 150
+                    x: root.width / 2 + 150
+                    y: root.height / 2 + 48
+                    controlX: root.width * 0.62
+                    controlY: root.height / 2 + 62
                 }
                 PathAttribute {
                     name: "cardScale"
-                    value: 0.52
+                    value: 0.82
                 }
                 PathAttribute {
                     name: "cardOpacity"
-                    value: 0.30
+                    value: 0.35
                 }
                 PathAttribute {
                     name: "cardAngle"
-                    value: 18
+                    value: 6
                 }
             }
 

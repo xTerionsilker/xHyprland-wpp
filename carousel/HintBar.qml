@@ -1,6 +1,7 @@
 import QtQuick
 
 // xHyprland-wpp — hint chips at the bottom (static, no signals).
+// Glass chips: dark purple translucent + lavender hairline.
 Row {
     id: hintRoot
 
@@ -22,15 +23,15 @@ Row {
                 anchors.verticalCenter: parent.verticalCenter
                 width: keyText.implicitWidth + 18
                 height: 30
-                radius: 8
-                color: "#161616"
+                radius: 15
+                color: "#9912002e"
                 border.width: 1
-                border.color: "#1fffffff"
+                border.color: "#44c084fc"
                 Text {
                     id: keyText
                     anchors.centerIn: parent
                     text: modelData[0]
-                    color: "#ffffff"
+                    color: "#e9d5ff"
                     opacity: 0.9
                     font.family: "MesloLGLDZ Nerd Font Mono"
                     font.pixelSize: 12
@@ -40,7 +41,7 @@ Row {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: modelData[1]
-                color: "#9d9d9d"
+                color: "#a78bfa"
                 font.family: "Adwaita Sans"
                 font.pixelSize: 12
             }

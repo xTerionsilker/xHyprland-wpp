@@ -23,7 +23,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: "#101010"
+        color: "#0a0014"
     }
 
     // Current wallpaper, blurred + darkened, slow Ken Burns drift.
@@ -60,11 +60,11 @@ Item {
         blurMax: 64
         blur: 0.62
         brightness: 0.02
-        saturation: 0.0
+        saturation: 0.35
         opacity: backdropRoot.enterBg
     }
 
-    // Gray orbs: soft drifting discs over the blur, kept faint.
+    // Purple orbs: soft drifting discs over the blur, kept faint.
     Item {
         id: orbLayer
         anchors.fill: parent
@@ -79,23 +79,23 @@ Item {
                 width: 560
                 height: 560
                 radius: 280
-                color: "#2e2e2e"
-                opacity: 0.20
+                color: "#4c1d95"
+                opacity: 0.22
             }
             Rectangle {
                 anchors.centerIn: parent
                 width: 380
                 height: 380
                 radius: 190
-                color: "#555555"
-                opacity: 0.14
+                color: "#7e22ce"
+                opacity: 0.15
             }
             Rectangle {
                 anchors.centerIn: parent
                 width: 210
                 height: 210
                 radius: 105
-                color: "#9d9d9d"
+                color: "#c084fc"
                 opacity: 0.12
             }
             SequentialAnimation on x {
@@ -124,23 +124,23 @@ Item {
                 width: 620
                 height: 620
                 radius: 310
-                color: "#1c1c1c"
-                opacity: 0.22
+                color: "#1e0a33"
+                opacity: 0.24
             }
             Rectangle {
                 anchors.centerIn: parent
                 width: 420
                 height: 420
                 radius: 210
-                color: "#3a3a3a"
-                opacity: 0.14
+                color: "#4c1d95"
+                opacity: 0.15
             }
             Rectangle {
                 anchors.centerIn: parent
                 width: 230
                 height: 230
                 radius: 115
-                color: "#7a7a7a"
+                color: "#a855f7"
                 opacity: 0.11
             }
             SequentialAnimation on x {
@@ -209,13 +209,13 @@ Item {
         opacity: backdropRoot.enterBg
         property int gap: 30
         property int len: 30
-        property color mark: "#8cffffff"
+        property color mark: "#8ce9d5ff"
         Rectangle {
             anchors.fill: parent
             anchors.margins: 16
             color: "transparent"
             border.width: 1
-            border.color: "#14ffffff"
+            border.color: "#33c084fc"
             radius: 14
         }
         Rectangle {
