@@ -74,55 +74,6 @@ bool isPhoto(const fs::path& p) {
     }
 }
 
-bool isGif(const fs::path& p) {
-    try {
-        std::string ext = toLower(p.extension().string());
-        if (!ext.empty() && ext[0] == '.')
-            ext = ext.substr(1);
-        return ext == "gif";
-    } catch (...) {
-        return false;
-    }
-}
-
-bool isVideo(const fs::path& p) {
-    try {
-        static const std::vector<std::string> kExts = {"mp4", "mkv", "webm", "mov", "avi", "m4v", "flv", "ogv"};
-        std::string ext = toLower(p.extension().string());
-        if (!ext.empty() && ext[0] == '.')
-            ext = ext.substr(1);
-        for (auto& e : kExts) {
-            if (ext == e)
-                return true;
-        }
-        return false;
-    } catch (...) {
-        return false;
-    }
-}
-
-bool isImage(const fs::path& p) {
-    // Kept for compatibility: stills + gifs (not video).
-    try {
-        return isPhoto(p) || isGif(p);
-    } catch (...) {
-        return false;
-    }
-}
-
-std::string mediaKind(const std::string& p) {
-    try {
-        fs::path fp(p);
-        if (isPhoto(fp))
-            return "photo";
-        if (isGif(fp))
-            return "gif";
-        if (isVideo(fp))
-            return "video";
-    } catch (...) {}
-    return "";
-}
-
 std::string baseName(const std::string& p) {
     try {
         return fs::path(p).filename().string();

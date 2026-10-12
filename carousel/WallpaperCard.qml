@@ -2,10 +2,10 @@ import QtQuick
 import "WallUtils.js" as WallUtils
 
 // xHyprland-wpp — main carousel card (PathView delegate).
-// Lives in its own file: `index` and the model roles (filePath, kind,
-// isEmpty, preview) arrive as delegate context properties, PathView.* as
-// attached properties. Everything else (sizes, accents, view position) is
-// passed in as props by carousel.qml so this file never reaches across scope.
+// Lives in its own file: `index` and the model roles (filePath, isEmpty)
+// arrive as delegate context properties, PathView.* as attached properties.
+// Everything else (sizes, accents, view position) is passed in as props by
+// carousel.qml so this file never reaches across scope.
 Item {
     id: cardRoot
 
@@ -16,11 +16,6 @@ Item {
     property color accentA: "#d8b4fe"
     property color accentB: "#a855f7"
     property color accentC: "#4c1d95"
-    property string emptyGroupName: ""
-
-    // First-frame thumbnail for videos ("" for stills / not yet generated).
-    // Arrives as the `preview` model role; stills ignore it.
-    property string previewPath: typeof preview !== "undefined" && preview ? preview : ""
 
     signal cardClicked(int idx)
     signal cardDoubleClicked(int idx)
@@ -84,7 +79,7 @@ Item {
         color: "#140a1e"
         border.width: PathView.isCurrentItem ? 0 : 1
         border.color: "#44c084fc"
-        // Empty group placeholder card.
+        // Empty placeholder card.
         Column {
             anchors.centerIn: parent
             spacing: 10
@@ -101,121 +96,21 @@ Item {
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: "no files in " + cardRoot.emptyGroupName.toLowerCase()
+                text: "no wallpapers in folder"
                 color: "#a78bfa"
                 font.family: "MesloLGLDZ Nerd Font Mono"
                 font.pixelSize: 12
             }
         }
-        // Video card without a thumbnail: icon + filename placeholder.
-        Column {
-            anchors.centerIn: parent
-            anchors.margins: 20
-            spacing: 12
-            visible: !isEmpty && kind === "video" && previewPath === ""
-            width: parent.width - 60
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: "▶"
-                color: "#e9d5ff"
-                opacity: 0.9
-                font.pixelSize: 56
-                font.weight: Font.Bold
-            }
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: parent.width
-                text: filePath === "" ? "" : WallUtils.nameNoExt(filePath)
-                color: "#e9d5ff"
-                font.family: "Adwaita Sans"
-                font.pixelSize: 17
-                font.weight: Font.DemiBold
-                elide: Text.ElideRight
-                maximumLineCount: 1
-                horizontalAlignment: Text.AlignHCenter
-            }
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: "VIDEO"
-                color: "#a78bfa"
-                font.family: "MesloLGLDZ Nerd Font Mono"
-                font.pixelSize: 11
-                font.weight: Font.Bold
-                font.letterSpacing: 2
-            }
-        }
         Image {
             anchors.fill: parent
             anchors.margins: 6
-            source: isEmpty ? "" : (kind === "video" ? (previewPath !== "" ? "file://" + previewPath : "") : "file://" + filePath)
+            source: (isEmpty || filePath === "") ? "" : "file://" + filePath
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             cache: true
             smooth: true
-            visible: !isEmpty && (kind !== "video" || previewPath !== "")
-        }
-        // Video preview overlay: play badge + VIDEO chip over the first frame.
-        Item {
-            anchors.fill: parent
-            visible: !isEmpty && kind === "video" && previewPath !== ""
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                anchors.leftMargin: 6
-                anchors.rightMargin: 6
-                anchors.bottomMargin: 6
-                height: 72
-                radius: 10
-                gradient: Gradient {
-                    GradientStop {
-                        position: 0.0
-                        color: "#00000000"
-                    }
-                    GradientStop {
-                        position: 1.0
-                        color: "#b3000000"
-                    }
-                }
-            }
-            Rectangle {
-                anchors.centerIn: parent
-                width: 60
-                height: 60
-                radius: 30
-                color: "#991e0a33"
-                border.width: 2
-                border.color: "#d8b4fe"
-                Text {
-                    anchors.centerIn: parent
-                    anchors.horizontalCenterOffset: 2
-                    text: "▶"
-                    color: "#ffffff"
-                    font.pixelSize: 24
-                    font.weight: Font.Bold
-                }
-            }
-            Rectangle {
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                anchors.rightMargin: 16
-                anchors.bottomMargin: 16
-                width: videoChipText.implicitWidth + 18
-                height: 24
-                radius: 12
-                color: "#991e0a33"
-                border.width: 1
-                border.color: "#66c084fc"
-                Text {
-                    id: videoChipText
-                    anchors.centerIn: parent
-                    text: "▶ VIDEO"
-                    color: "#ffffff"
-                    font.family: "MesloLGLDZ Nerd Font Mono"
-                    font.pixelSize: 10
-                    font.weight: Font.Bold
-                }
-            }
+            visible: !isEmpty
         }
         MouseArea {
             anchors.fill: parent
@@ -226,9 +121,9 @@ Item {
             onDoubleClicked: cardRoot.cardDoubleClicked(index)
         }
     }
-    // Mirror reflection under the centered card (stills + video previews).
+    // Mirror reflection under the centered card.
     Item {
-        visible: PathView.isCurrentItem && !isEmpty && (kind !== "video" || previewPath !== "")
+        visible: PathView.isCurrentItem && !isEmpty
         y: parent.height + 10
         width: parent.width
         height: Math.round(parent.height * 0.30)
@@ -237,7 +132,7 @@ Item {
         Image {
             id: reflImg
             anchors.fill: parent
-            source: kind === "video" ? "file://" + previewPath : "file://" + filePath
+            source: (isEmpty || filePath === "") ? "" : "file://" + filePath
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             cache: true

@@ -13,11 +13,6 @@ std::string toLower(std::string s);
 std::string stripFilePrefix(std::string s);
 std::string baseName(const std::string& p);
 bool        isPhoto(const fs::path& p);
-bool        isGif(const fs::path& p);
-bool        isVideo(const fs::path& p);
-bool        isImage(const fs::path& p);
-// "photo" | "gif" | "video" | "" — never throws.
-std::string mediaKind(const std::string& p);
 // PATH lookup without fork: system()/popen() exit codes are unreliable here
 // (the compositor reaps spawned children, so waitpid fails). Never throws.
 bool commandExists(const std::string& name);

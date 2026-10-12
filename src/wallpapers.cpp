@@ -5,8 +5,8 @@
 
 #include <algorithm>
 
-GroupedWallpapers listGrouped() {
-    GroupedWallpapers out;
+std::vector<std::string> listWallpapers() {
+    std::vector<std::string> out;
     try {
         std::string folder = expandUser(cfgFolder());
         bool        rec    = false;
@@ -18,18 +18,13 @@ GroupedWallpapers listGrouped() {
         if (!fs::exists(folder, ec) || !fs::is_directory(folder, ec))
             return out;
 
-        auto pushIfMedia = [&](const fs::directory_entry& e) {
+        auto pushIfPhoto = [&](const fs::directory_entry& e) {
             try {
                 std::error_code ec2;
                 if (!e.is_regular_file(ec2))
                     return;
-                std::string kind = mediaKind(e.path());
-                if (kind == "photo")
-                    out.photos.push_back(e.path().string());
-                else if (kind == "video")
-                    out.videos.push_back(e.path().string());
-                else if (kind == "gif")
-                    out.gifs.push_back(e.path().string());
+                if (isPhoto(e.path()))
+                    out.push_back(e.path().string());
             } catch (...) {}
         };
 
@@ -39,7 +34,7 @@ GroupedWallpapers listGrouped() {
                 if (ec)
                     break;
                 try {
-                    pushIfMedia(*it);
+                    pushIfPhoto(*it);
                 } catch (...) { break; }
             }
         } else {
@@ -47,55 +42,16 @@ GroupedWallpapers listGrouped() {
                 if (ec)
                     break;
                 try {
-                    pushIfMedia(*it);
+                    pushIfPhoto(*it);
                 } catch (...) { break; }
             }
         }
 
-        std::sort(out.photos.begin(), out.photos.end());
-        std::sort(out.videos.begin(), out.videos.end());
-        std::sort(out.gifs.begin(), out.gifs.end());
-        out.all.reserve(out.photos.size() + out.videos.size() + out.gifs.size());
-        out.all.insert(out.all.end(), out.photos.begin(), out.photos.end());
-        out.all.insert(out.all.end(), out.videos.begin(), out.videos.end());
-        out.all.insert(out.all.end(), out.gifs.begin(), out.gifs.end());
-        std::sort(out.all.begin(), out.all.end());
+        std::sort(out.begin(), out.end());
     } catch (...) {
         // return whatever we collected so far (possibly empty) — never throw into the compositor
     }
     return out;
-}
-
-std::vector<std::string> listWallpapers() {
-    try {
-        return listGrouped().all;
-    } catch (...) {
-        return {};
-    }
-}
-
-std::vector<std::string> listPhotos() {
-    try {
-        return listGrouped().photos;
-    } catch (...) {
-        return {};
-    }
-}
-
-std::vector<std::string> listVideos() {
-    try {
-        return listGrouped().videos;
-    } catch (...) {
-        return {};
-    }
-}
-
-std::vector<std::string> listGifs() {
-    try {
-        return listGrouped().gifs;
-    } catch (...) {
-        return {};
-    }
 }
 
 int indexOf(const std::vector<std::string>& v, const std::string& p) {

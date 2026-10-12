@@ -1,15 +1,13 @@
 import QtQuick
 import QtQuick.Effects
 
-// xHyprland-wpp — live backdrop: blurred current wallpaper (or a video's
-// first-frame thumbnail) + faint drifting grays + vignette, framed by
-// viewfinder corners. Emits cancelled() on click, stepped(delta)
-// on wheel (delta +1 = next, -1 = prev).
+// xHyprland-wpp — live backdrop: blurred current wallpaper + faint
+// drifting grays + vignette, framed by viewfinder corners. Emits cancelled()
+// on click, stepped(delta) on wheel (delta +1 = next, -1 = prev).
 Item {
     id: backdropRoot
 
     property string currentFile: ""
-    property string currentPreview: ""
     property real enterBg: 1
     property int rootW: 1920
     property int rootH: 1080
@@ -17,9 +15,7 @@ Item {
     signal cancelled()
     signal stepped(int delta)
 
-    // Videos have no decodable frame here — show the first-frame thumbnail
-    // when one was provided, otherwise the still path directly.
-    property string displayFile: currentPreview !== "" ? currentPreview : currentFile
+    property string displayFile: currentFile
 
     Rectangle {
         anchors.fill: parent

@@ -40,9 +40,6 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         C_NOTIFY     = Hyprutils::Memory::makeShared<Config::Values::CBoolValue>("plugin:wallswitcher:notify", "Show notifications", true);
         C_MENU_CMD   = Hyprutils::Memory::makeShared<Config::Values::CStringValue>("plugin:wallswitcher:menu_command",
                                                                                    "Menu command (auto = find wallmenu.sh)", "auto");
-        C_MPV_OPTS = Hyprutils::Memory::makeShared<Config::Values::CStringValue>("plugin:wallswitcher:mpv_options",
-                                                                                   "mpvpaper -o options for video/gif (dashless, e.g. no-audio loop)",
-                                                                                   "no-audio loop");
 
         HyprlandAPI::addConfigValueV2(PHANDLE, C_FOLDER);
         HyprlandAPI::addConfigValueV2(PHANDLE, C_BACKEND);
@@ -53,7 +50,6 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         HyprlandAPI::addConfigValueV2(PHANDLE, C_RECURSIVE);
         HyprlandAPI::addConfigValueV2(PHANDLE, C_NOTIFY);
         HyprlandAPI::addConfigValueV2(PHANDLE, C_MENU_CMD);
-        HyprlandAPI::addConfigValueV2(PHANDLE, C_MPV_OPTS);
 
         bool ok = true;
         try {
@@ -116,7 +112,6 @@ APICALL EXPORT void PLUGIN_EXIT() {
         C_RECURSIVE.reset();
         C_NOTIFY.reset();
         C_MENU_CMD.reset();
-        C_MPV_OPTS.reset();
     } catch (...) {}
     PHANDLE = nullptr;
 }

@@ -1,8 +1,7 @@
 import QtQuick
 
 // xHyprland-wpp — caption: glass index card with CURRENT block + filename +
-// kind chips + folder line. Purely presentational: main computes all
-// strings and passes them in.
+// folder line. Purely presentational: main computes all strings and passes them in.
 Item {
     id: captionRoot
 
@@ -16,7 +15,6 @@ Item {
     property string titleText: ""
     property string extText: ""
     property bool showExt: false
-    property string kind: ""
     property bool isEmpty: false
     property bool isCurrent: false
     property string folderText: ""
@@ -107,44 +105,6 @@ Item {
                 font.family: "MesloLGLDZ Nerd Font Mono"
                 font.pixelSize: 12
                 font.weight: Font.Medium
-            }
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                visible: !captionRoot.isEmpty && captionRoot.kind === "video"
-                width: kindText.implicitWidth + 18
-                height: 26
-                radius: 13
-                color: "#33a855f7"
-                border.width: 1
-                border.color: "#66c084fc"
-                Text {
-                    id: kindText
-                    anchors.centerIn: parent
-                    text: "▶ VIDEO"
-                    color: "#e9d5ff"
-                    font.family: "MesloLGLDZ Nerd Font Mono"
-                    font.pixelSize: 11
-                    font.weight: Font.Bold
-                }
-            }
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                visible: !captionRoot.isEmpty && captionRoot.kind === "gif"
-                width: gifText.implicitWidth + 18
-                height: 26
-                radius: 13
-                color: "#33a855f7"
-                border.width: 1
-                border.color: "#66c084fc"
-                Text {
-                    id: gifText
-                    anchors.centerIn: parent
-                    text: "GIF"
-                    color: "#e9d5ff"
-                    font.family: "MesloLGLDZ Nerd Font Mono"
-                    font.pixelSize: 11
-                    font.weight: Font.Bold
-                }
             }
         }
     }

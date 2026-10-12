@@ -26,10 +26,6 @@ function extLower(p) {
     return d > 0 ? b.slice(d + 1).toLowerCase() : "";
 }
 
-function isVideoExt(e) {
-    return e === "mp4" || e === "mkv" || e === "webm" || e === "mov" || e === "avi" || e === "m4v" || e === "flv" || e === "ogv";
-}
-
 function pad2(n) {
     return (n < 10 ? "0" : "") + n;
 }

@@ -51,38 +51,12 @@ ListView {
             Image {
                 anchors.fill: parent
                 anchors.margins: 3
-                source: isEmpty ? "" : (kind === "video" ? (typeof preview !== "undefined" && preview ? "file://" + preview : "") : "file://" + filePath)
+                source: (isEmpty || filePath === "") ? "" : "file://" + filePath
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: true
                 smooth: true
-                visible: !isEmpty && (kind !== "video" || (typeof preview !== "undefined" && preview))
-            }
-            // Video thumb: small play badge over the first frame;
-            // full-size badge only when no thumbnail was generated.
-            Text {
-                anchors.centerIn: parent
-                visible: !isEmpty && kind === "video" && !(typeof preview !== "undefined" && preview)
-                text: "▶"
-                color: "#ffffff"
-                opacity: 0.85
-                font.pixelSize: 22
-                font.weight: Font.Bold
-            }
-            Text {
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                anchors.rightMargin: 6
-                anchors.bottomMargin: 4
-                visible: !isEmpty && kind === "video" && (typeof preview !== "undefined" && preview)
-                text: "▶"
-                color: "#ffffff"
-                opacity: 0.9
-                font.family: "MesloLGLDZ Nerd Font Mono"
-                font.pixelSize: 12
-                font.weight: Font.Bold
-                style: Text.Outline
-                styleColor: "#a0000000"
+                visible: !isEmpty
             }
             MouseArea {
                 anchors.fill: parent

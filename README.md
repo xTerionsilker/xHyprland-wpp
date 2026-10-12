@@ -8,22 +8,20 @@ What you get after installation:
 
 - `wallswitcher:next / prev / random` — cycle wallpapers
 - `wallswitcher:set <path | filename | index>` — set a specific wallpaper
-- `wallswitcher:menu` — full-screen carousel with live previews (Photos / Videos / GIFs groups, Up/Down switches group; videos show a cached first-frame thumbnail)
+- `wallswitcher:menu` — full-screen carousel with live previews
 - `wallswitcher:current / info` — show current wallpaper and status
-- Backend `auto`: photos use `swww` when its daemon is running, otherwise `hyprpaper`; videos and GIFs play via `mpvpaper`
+- Backend `auto`: uses `swww` when its daemon is running, otherwise `hyprpaper`
 
 ## 1. Requirements
 
 - Hyprland with plugin headers (`/usr/include/hyprland`), built with the same compiler as Hyprland
 - Build tools: `make`, `g++` with C++23 support, `pkg-config`
 - Exactly one still-image backend autostarted: `swww-daemon` **or** `hyprpaper`
-- For animated wallpapers (videos + GIFs): `mpvpaper` (GIFs fall back to a static frame without it)
-- A folder with wallpapers (`jpg`, `jpeg`, `png`, `webp`, `bmp`, `tiff`, `tif`, `jxl`, `avif` photos; `gif`; `mp4`, `mkv`, `webm`, `mov`, `avi`, `m4v`, `flv`, `ogv` videos)
+- A folder with wallpapers (`jpg`, `jpeg`, `png`, `webp`, `bmp`, `tiff`, `tif`, `jxl`, `avif` photos)
 - For the graphical menu (`wallswitcher:menu`), one of:
   - `qml6` (Qt6) + `script(1)` from `util-linux` → animated carousel (recommended)
   - `wofi` → image grid fallback
   - `rofi` → image grid fallback
-- For video first-frame previews in the menu: `ffmpegthumbnailer` (preferred) or `ffmpeg`. Without either, video cards fall back to a placeholder icon. Thumbnails are cached in `~/.cache/xHyprland-wpp/thumbs/`.
 - Menu typography uses `Adwaita Sans` + `MesloLGLDZ Nerd Font Mono` when installed, with automatic fallback to the system fonts otherwise.
 
 Arch Linux example:
@@ -32,13 +30,9 @@ Arch Linux example:
 sudo pacman -S hyprland hyprpaper make gcc pkg-config
 # Pick one still backend daemon: hyprpaper (above) or swww
 # sudo pacman -S swww
-# Animated wallpapers (videos + GIFs):
-# sudo pacman -S mpvpaper
 
 # Carousel menu (recommended):
 sudo pacman -S qt6-declarative util-linux
-# Video first-frame previews (preferred thumbnailer, fallback frame grabber):
-sudo pacman -S ffmpegthumbnailer
 # Fallback menu (at least one):
 sudo pacman -S wofi
 ```
@@ -111,7 +105,6 @@ mkdir -p ~/Pictures/Wallpapers
 ```
 
 Autostart exactly one still-image backend daemon, then add the plugin settings.
-`mpvpaper` needs no daemon — it is launched on demand for videos/GIFs.
 
 ### Classic config (`~/.config/hypr/hyprland.conf`)
 
@@ -158,7 +151,7 @@ hl.bind("SUPER SHIFT", "Q", function() hl.plugin.wallswitcher.prev() end)
 | Key | Default | Description |
 |---|---|---|
 | `plugin:wallswitcher:folder` | `~/Pictures/Wallpapers` | Wallpaper folder (`~` is expanded). |
-| `plugin:wallswitcher:backend` | `auto` | `auto` \| `swww` \| `hyprpaper`. `auto` uses `swww` when its daemon responds, otherwise `hyprpaper`. Still photos only; videos/GIFs always use `mpvpaper`. |
+| `plugin:wallswitcher:backend` | `auto` | `auto` \| `swww` \| `hyprpaper`. `auto` uses `swww` when its daemon responds, otherwise `hyprpaper`. |
 | `plugin:wallswitcher:fit_mode` | `cover` | hyprpaper fit: `cover` \| `contain` \| `tile` \| `fill`. |
 | `plugin:wallswitcher:transition_type` | `grow` | swww `--transition-type`. |
 | `plugin:wallswitcher:transition_duration` | `2.0` | swww `--transition-duration` in seconds. |
@@ -166,7 +159,6 @@ hl.bind("SUPER SHIFT", "Q", function() hl.plugin.wallswitcher.prev() end)
 | `plugin:wallswitcher:recursive` | `false` | Scan subfolders when `true`. |
 | `plugin:wallswitcher:notify` | `true` | Notifications for switches. Errors always notify. |
 | `plugin:wallswitcher:menu_command` | `auto` | `auto` (search order from step 4) or a custom menu command. |
-| `plugin:wallswitcher:mpv_options` | `no-audio loop` | `mpvpaper -o` options for video/GIF playback (dashless, e.g. `no-audio loop`). |
 
 ## 6. Verify the installation
 
@@ -180,8 +172,8 @@ hyprctl dispatch wallswitcher:menu
 Expected:
 
 - `hyprctl plugin list` shows `wallswitcher`.
-- `wallswitcher:info` shows a notification like `12 wallpapers (8 photos, 3 videos, 1 gifs), backend=swww`.
-- `wallswitcher:menu` opens the carousel (or wofi/rofi fallback). Up/Down switches Photos / Videos / GIFs; an empty group shows an empty card.
+- `wallswitcher:info` shows a notification like `12 wallpapers, backend=swww`.
+- `wallswitcher:menu` opens the carousel (or wofi/rofi fallback).
 - Current wallpaper is stored in `~/.cache/xHyprland-wpp/current.txt`.
 
 Under a Lua config, dispatchers are called through Lua instead:
@@ -199,11 +191,9 @@ hyprctl eval 'hl.plugin.wallswitcher.menu()'
 | `Version mismatch (headers != running hyprland)` | Rebuild against the running Hyprland: unload → `make` → load (see step 3). |
 | `menu script not found` | Repeat step 4, or set `plugin:wallswitcher:menu_command` to the full path of `wallmenu.sh`. |
 | Carousel opens but selection never applies | Install `qml6` and `script(1)`; `qml` without `6` is Qt5 and is not supported. Run `~/.config/hypr/scripts/wallmenu.sh` from a terminal to see errors. |
-| Video cards show a ▶ placeholder instead of a preview | Install `ffmpegthumbnailer` (or `ffmpeg`), delete stale thumbnails if needed (`rm ~/.cache/xHyprland-wpp/thumbs/*`), and reopen the menu. |
 | `folder empty or not found` | Check `plugin:wallswitcher:folder` and file extensions. |
 | `hyprctl dispatch wallswitcher:...` fails under Lua config | Expected. Use `hyprctl eval 'hl.plugin.wallswitcher.next()'` etc. |
 | Wrong backend used | Autostart exactly one still daemon, or force `plugin:wallswitcher:backend = swww` / `hyprpaper`. |
-| `mpvpaper not found` on video/GIF | Install `mpvpaper` (`sudo pacman -S mpvpaper`). GIFs show a static frame until then. |
 
 Still failing? Check:
 

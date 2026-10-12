@@ -12,4 +12,3 @@ SP<Config::Values::CIntValue>    C_FPS;
 SP<Config::Values::CBoolValue>   C_RECURSIVE;
 SP<Config::Values::CBoolValue>   C_NOTIFY;
 SP<Config::Values::CStringValue> C_MENU_CMD;
-SP<Config::Values::CStringValue> C_MPV_OPTS;

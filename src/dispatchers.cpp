@@ -152,15 +152,13 @@ SDispatchResult onCurrentImpl(std::string) {
 }
 
 SDispatchResult onInfoImpl(std::string) {
-    auto grouped = listGrouped();
-    auto walls   = grouped.all;
+    auto walls = listWallpapers();
     if (walls.empty()) {
         notify("folder empty or not found: " + cfgFolder(), true);
         return {.passEvent = false, .success = false, .error = "wallpaper folder empty"};
     }
     int cur = indexOf(walls, loadCurrent());
-    std::string msg = std::to_string(walls.size()) + " wallpapers (" + std::to_string(grouped.photos.size()) + " photos, " +
-        std::to_string(grouped.videos.size()) + " videos, " + std::to_string(grouped.gifs.size()) + " gifs), backend=" + effectiveBackend();
+    std::string msg = std::to_string(walls.size()) + " wallpapers, backend=" + effectiveBackend();
     if (cur >= 0)
         msg += ", current " + std::to_string(cur + 1) + "/" + std::to_string(walls.size()) + ": " + baseName(walls[(size_t)cur]);
     else

@@ -55,7 +55,7 @@ If unload fails because the plugin is not loaded, continue with rebuild + load.
   the compositor (see rules below).
 - `scripts/wallmenu.sh` — the single unified menu. Tries QML carousel first,
   falls back to wofi grid, then rofi. Parses `SELECT:` lines from stdout.
-- `carousel/carousel.qml` — state machine (models, groups, roulette, PathView,
+- `carousel/carousel.qml` — state machine (model, roulette, PathView,
   smoke wiring). Presentational pieces live next to it, one component per file:
   `Backdrop` / `Header` / `Caption` / `Filmstrip` / `WallpaperCard` / `HintBar` /
   `RouletteButton` (state in via props, events out via signals) + `WallUtils.js`
