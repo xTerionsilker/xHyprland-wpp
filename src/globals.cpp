@@ -1,7 +1,7 @@
 #include "globals.hpp"
 
-HANDLE PHANDLE = nullptr;
-bool   G_EXITING = false;
+HANDLE            PHANDLE   = nullptr;
+std::atomic<bool> G_EXITING = false;
 
 SP<Config::Values::CStringValue> C_FOLDER;
 SP<Config::Values::CStringValue> C_BACKEND;

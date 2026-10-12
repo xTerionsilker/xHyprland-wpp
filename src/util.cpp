@@ -42,6 +42,10 @@ std::string trim(const std::string& s) {
     if (b - a >= 2 && ((s[a] == '"' && s[b - 1] == '"') || (s[a] == '\'' && s[b - 1] == '\''))) {
         a++;
         b--;
+        while (a < b && std::isspace((unsigned char)s[a]))
+            a++;
+        while (b > a && std::isspace((unsigned char)s[b - 1]))
+            b--;
     }
     return s.substr(a, b - a);
 }
@@ -53,8 +57,28 @@ std::string toLower(std::string s) {
 }
 
 std::string stripFilePrefix(std::string s) {
-    if (s.rfind("file://", 0) == 0)
+    if (s.rfind("file://", 0) == 0) {
         s = s.substr(7);
+        // decode percent-encoding like %20 -> ' '
+        std::string dec;
+        dec.reserve(s.size());
+        for (size_t i = 0; i < s.size(); ++i) {
+            if (s[i] == '%' && i + 2 < s.size() && std::isxdigit((unsigned char)s[i + 1]) && std::isxdigit((unsigned char)s[i + 2])) {
+                auto hexVal = [](char c) -> int {
+                    if (c >= '0' && c <= '9') return c - '0';
+                    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+                    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+                    return 0;
+                };
+                char ch = static_cast<char>((hexVal(s[i + 1]) << 4) | hexVal(s[i + 2]));
+                dec += ch;
+                i += 2;
+            } else {
+                dec += s[i];
+            }
+        }
+        s = dec;
+    }
     return s;
 }
 

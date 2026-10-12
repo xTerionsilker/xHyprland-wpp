@@ -188,8 +188,12 @@ std::string resolveMenuCmd() {
             try {
                 if (c.find('/') != std::string::npos) {
                     std::error_code ec;
-                    if (fs::exists(c, ec))
+                    if (fs::exists(c, ec)) {
+                        // If executable bit is missing on the script, invoke via bash
+                        if (::access(c.c_str(), X_OK) != 0)
+                            return "bash " + shellQuote(c);
                         return shellQuote(c);
+                    }
                 } else {
                     // check presence in PATH (fork-free: see commandExists)
                     try {
@@ -214,9 +218,15 @@ SDispatchResult onMenuImpl(std::string) {
     try {
         cur = loadCurrent();
     } catch (...) { cur = ""; }
-    // Pass folder + current via env so the menu opens centered on it
-    // even when the state file is unreadable from the script side.
-    std::string full = "WALL_DIR=" + shellQuote(folder) + " WALL_CURRENT=" + shellQuote(cur) + " nohup " + cmd + " >/dev/null 2>&1 &";
+    bool rec = false;
+    try {
+        rec = C_RECURSIVE ? C_RECURSIVE->value() : false;
+    } catch (...) { rec = false; }
+    std::string recStr = rec ? "1" : "0";
+    // Pass folder, current wallpaper, and recursive setting via env so the menu
+    // opens centered on it even when the state file is unreadable from the script side.
+    std::string full = "WALL_DIR=" + shellQuote(folder) + " WALL_CURRENT=" + shellQuote(cur) +
+                       " WALL_RECURSIVE=" + recStr + " nohup " + cmd + " >/dev/null 2>&1 &";
     runDetached(full);
     return {};
 }
@@ -225,7 +235,7 @@ SDispatchResult onMenuImpl(std::string) {
 
 template <typename F> SDispatchResult guardDispatch(F&& f, std::string arg) {
     try {
-        if (G_EXITING || !PHANDLE)
+        if (G_EXITING.load() || !PHANDLE)
             return {.passEvent = false, .success = false, .error = "unloading"};
         return f(arg);
     } catch (const std::exception& e) {

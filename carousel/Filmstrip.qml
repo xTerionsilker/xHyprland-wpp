@@ -28,8 +28,6 @@ ListView {
     highlightRangeMode: ListView.StrictlyEnforceRange
     highlightMoveDuration: 180
 
-    onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Center)
-
     delegate: Item {
         width: 76
         height: 60

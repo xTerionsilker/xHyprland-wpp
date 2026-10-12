@@ -38,7 +38,8 @@ std::vector<std::string> listWallpapers() {
                 } catch (...) { break; }
             }
         } else {
-            for (auto it = fs::directory_iterator(folder, ec); it != fs::directory_iterator(); it.increment(ec)) {
+            for (auto it = fs::directory_iterator(folder, fs::directory_options::skip_permission_denied, ec);
+                 it != fs::directory_iterator(); it.increment(ec)) {
                 if (ec)
                     break;
                 try {
@@ -56,18 +57,19 @@ std::vector<std::string> listWallpapers() {
 
 int indexOf(const std::vector<std::string>& v, const std::string& p) {
     try {
+        if (p.empty() || v.empty())
+            return -1;
         for (size_t i = 0; i < v.size(); i++) {
             if (v[i] == p)
                 return (int)i;
         }
         // also try a basename match (state may hold a relative path)
-        std::string base;
-        try {
-            base = fs::path(p).filename().string();
-        } catch (...) { return -1; }
+        std::string base = baseName(p);
+        if (base.empty())
+            return -1;
         for (size_t i = 0; i < v.size(); i++) {
             try {
-                if (fs::path(v[i]).filename().string() == base)
+                if (baseName(v[i]) == base)
                     return (int)i;
             } catch (...) {}
         }

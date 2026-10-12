@@ -10,8 +10,15 @@
 
 bool swwwAlive() {
     try {
-        // timeout(1) keeps a wedged daemon from freezing the compositor thread.
-        int rc = ::system("command -v timeout >/dev/null 2>&1 && timeout 2 swww query >/dev/null 2>&1 || swww query >/dev/null 2>&1");
+        if (!commandExists("swww"))
+            return false;
+        // timeout keeps a wedged daemon from freezing the compositor thread.
+        std::string cmd;
+        if (commandExists("timeout"))
+            cmd = "timeout 2 swww query >/dev/null 2>&1";
+        else
+            cmd = "swww query >/dev/null 2>&1";
+        int rc = ::system(cmd.c_str());
         return rc == 0;
     } catch (...) {
         return false;

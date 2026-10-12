@@ -3,6 +3,7 @@
 
 #include <cstdlib>
 #include <fstream>
+#include <unistd.h>
 
 fs::path stateFile() {
     const char* h     = std::getenv("HOME");
@@ -29,8 +30,19 @@ std::string loadCurrent() {
 
 void saveCurrent(const std::string& p) {
     try {
-        std::ofstream f(stateFile(), std::ios::trunc);
-        if (f)
+        fs::path target = stateFile();
+        fs::path tmp    = target;
+        tmp += ".tmp." + std::to_string(::getpid());
+        {
+            std::ofstream f(tmp, std::ios::trunc);
+            if (!f)
+                return;
             f << p << "\n";
+            f.flush();
+        }
+        std::error_code ec;
+        fs::rename(tmp, target, ec);
+        if (ec)
+            fs::remove(tmp, ec);
     } catch (...) {}
 }

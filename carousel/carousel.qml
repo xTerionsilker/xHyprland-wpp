@@ -61,7 +61,7 @@ Window {
         id: wallModel
     }
 
-    property bool isEmpty: wallModel.count === 1 && wallModel.get(0).isEmpty
+    property bool isEmpty: wallModel.count === 0 || (wallModel.count === 1 && wallModel.get(0).isEmpty)
 
     function rawFiles() {
         if (typeof WallData.files !== "undefined")
@@ -368,7 +368,7 @@ Window {
                 console.log("CANCEL");
                 Qt.quit();
             }
-            Keys.onPressed: {
+            Keys.onPressed: (event) => {
                 if (event.key === Qt.Key_R)
                     startRoulette();
                 else if (event.key === Qt.Key_Home) {

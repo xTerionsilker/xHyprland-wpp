@@ -8,7 +8,7 @@
 
 void notify(const std::string& msg, bool err) {
     try {
-        if (G_EXITING || !PHANDLE)
+        if (G_EXITING.load() || !PHANDLE)
             return;
         bool want = true;
         try {

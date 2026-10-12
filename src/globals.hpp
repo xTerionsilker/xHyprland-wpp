@@ -4,9 +4,11 @@
 #include <hyprland/src/config/values/ConfigValues.hpp>
 #include <hyprland/src/helpers/memory/Memory.hpp>
 
+#include <atomic>
+
 // Shared plugin state. Defined in globals.cpp, cleared on PLUGIN_EXIT.
-extern HANDLE PHANDLE;
-extern bool   G_EXITING;
+extern HANDLE            PHANDLE;
+extern std::atomic<bool> G_EXITING;
 
 // Config handles, registered in PLUGIN_INIT.
 extern SP<Config::Values::CStringValue> C_FOLDER;     // wallpaper folder

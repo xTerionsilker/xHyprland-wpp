@@ -11,6 +11,7 @@ set -euo pipefail
 WALL_DIR="${WALL_DIR:-$HOME/Pictures/Wallpapers}"
 # Expand ~ manually in case WALL_DIR="~/..."
 WALL_DIR="${WALL_DIR/#\~/$HOME}"
+WALL_RECURSIVE="${WALL_RECURSIVE:-0}"
 COLS="${WALL_COLS:-3}"
 IMG_SIZE="${WALL_IMG_SIZE:-192}"
 
@@ -20,8 +21,12 @@ if [[ ! -d "$WALL_DIR" ]]; then
   exit 1
 fi
 
-# Supported still photo formats.
-mapfile -t WALLPAPERS < <(find "$WALL_DIR" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.bmp' -o -iname '*.tiff' -o -iname '*.tif' -o -iname '*.jxl' -o -iname '*.avif' \) | sort)
+# Supported still photo formats (honors recursive scanning if configured).
+depth_args=()
+if [[ "$WALL_RECURSIVE" != "1" && "$WALL_RECURSIVE" != "true" ]]; then
+  depth_args=(-maxdepth 1)
+fi
+mapfile -t WALLPAPERS < <(find "$WALL_DIR" "${depth_args[@]}" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.bmp' -o -iname '*.tiff' -o -iname '*.tif' -o -iname '*.jxl' -o -iname '*.avif' \) | sort)
 
 if [[ ${#WALLPAPERS[@]} -eq 0 ]]; then
   notify-send "wallswitcher" "No wallpapers in $WALL_DIR" 2>/dev/null || true
@@ -76,7 +81,7 @@ wall_cur_idx() {
 # Card CSS lives next to the script
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
 STYLE=""
-for cand in "$SCRIPT_DIR/wofi-wall.css" "$HOME/.config/hypr/scripts/wofi-wall.css"; do
+for cand in "$SCRIPT_DIR/wofi-wall.css" "$SCRIPT_DIR/../styles/wofi-wall.css" "$HOME/.config/hypr/scripts/wofi-wall.css"; do
   if [[ -f "$cand" ]]; then
     STYLE="$cand"
     break
@@ -85,7 +90,7 @@ done
 
 # QML carousel lives next to the script
 CAROUSEL=""
-for cand in "$SCRIPT_DIR/carousel.qml" "$HOME/.config/hypr/scripts/carousel.qml"; do
+for cand in "$SCRIPT_DIR/carousel.qml" "$SCRIPT_DIR/../carousel/carousel.qml" "$HOME/.config/hypr/scripts/carousel.qml"; do
   if [[ -f "$cand" ]]; then
     CAROUSEL="$cand"
     break
@@ -126,12 +131,14 @@ js_array() {
 
 # --- Unified menu: animated carousel (cards slide and overlap) ---
 QMLBIN=""
-for q in qml6 qml; do
-  if command -v "$q" >/dev/null 2>&1; then
-    QMLBIN="$q"
-    break
+if command -v qml6 >/dev/null 2>&1; then
+  QMLBIN="qml6"
+elif command -v qml >/dev/null 2>&1; then
+  # Only use 'qml' if it is Qt6 (unversioned imports require Qt6)
+  if qml --version 2>&1 | grep -qE 'Runtime 6\.'; then
+    QMLBIN="qml"
   fi
-done
+fi
 
 if [[ -n "$CAROUSEL" && -n "$QMLBIN" ]] && command -v script >/dev/null 2>&1; then
   data_file="$(dirname -- "$CAROUSEL")/carousel-data.js"
@@ -145,17 +152,22 @@ if [[ -n "$CAROUSEL" && -n "$QMLBIN" ]] && command -v script >/dev/null 2>&1; th
   # qml6 swallows console.log in a pipe — run under a pty via script(1),
   # lines look like "qml: SELECT:/path".
   raw="$(script -qec "$QMLBIN $CAROUSEL" /dev/null 2>/dev/null | tr -d '\r' || true)"
-  chosen="$(printf '%s' "$raw" | grep -E 'SELECT:' | tail -1 || true)"
-  [[ -z "$chosen" ]] && exit 0 # Esc / click outside = cancel
-  path="${chosen#*SELECT:}"
-  if [[ -f "$path" ]]; then
-    apply "$path"
-    exit 0
+  if [[ "$raw" =~ SELECT: ]]; then
+    chosen="$(printf '%s' "$raw" | grep -E 'SELECT:' | tail -1 || true)"
+    path="${chosen#*SELECT:}"
+    if [[ -f "$path" ]]; then
+      apply "$path"
+      exit 0
+    fi
+    echo "Could not parse selection: $chosen" >&2
+    exit 1
+  elif [[ "$raw" =~ CANCEL ]]; then
+    exit 0 # Esc / click outside = cancel
   fi
-  echo "Could not parse selection: $chosen" >&2
-  exit 1
+  # If qml6 crashed or failed to run, fall through to wofi/rofi!
+fi
 
-elif command -v wofi >/dev/null 2>&1; then
+if command -v wofi >/dev/null 2>&1; then
   # Fallback 1: wofi card grid.
   cur_idx="$(wall_cur_idx "$cur" ${WALLPAPERS[@]+"${WALLPAPERS[@]}"})"
   entries=""

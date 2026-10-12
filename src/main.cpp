@@ -14,7 +14,7 @@ APICALL EXPORT std::string PLUGIN_API_VERSION() {
 
 APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     PHANDLE   = handle;
-    G_EXITING = false;
+    G_EXITING.store(false);
 
     try {
         const std::string HASH        = __hyprland_api_get_hash();
@@ -101,7 +101,7 @@ APICALL EXPORT void PLUGIN_EXIT() {
     // touching freed state. Detached worker threads only own a std::string
     // copy of their shell command, so they stay safe after unload.
     // Hyprland cleans up dispatchers and config values itself.
-    G_EXITING = true;
+    G_EXITING.store(true);
     try {
         C_FOLDER.reset();
         C_BACKEND.reset();
