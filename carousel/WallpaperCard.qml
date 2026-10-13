@@ -19,6 +19,7 @@ Item {
 
     signal cardClicked(int idx)
     signal cardDoubleClicked(int idx)
+    signal cardRightClicked(int idx)
 
     width: cardRoot.cardW
     height: cardRoot.cardH
@@ -114,11 +115,20 @@ Item {
         }
         MouseArea {
             anchors.fill: parent
-            onClicked: {
-                if (!isEmpty)
-                    cardRoot.cardClicked(index);
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: (mouse) => {
+                if (mouse.button === Qt.RightButton) {
+                    if (!isEmpty)
+                        cardRoot.cardRightClicked(index);
+                } else {
+                    if (!isEmpty)
+                        cardRoot.cardClicked(index);
+                }
             }
-            onDoubleClicked: cardRoot.cardDoubleClicked(index)
+            onDoubleClicked: (mouse) => {
+                if (mouse.button === Qt.LeftButton)
+                    cardRoot.cardDoubleClicked(index);
+            }
         }
     }
     // Mirror reflection under the centered card.

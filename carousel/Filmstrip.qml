@@ -12,6 +12,7 @@ ListView {
     property color accent: "#a855f7"
 
     signal jumped(int idx)
+    signal confirmed(int idx)
 
     z: 10
     anchors.horizontalCenter: parent.horizontalCenter
@@ -58,7 +59,14 @@ ListView {
             }
             MouseArea {
                 anchors.fill: parent
-                onClicked: stripRoot.jumped(index)
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: (mouse) => {
+                    if (mouse.button === Qt.RightButton) {
+                        stripRoot.confirmed(index);
+                    } else {
+                        stripRoot.jumped(index);
+                    }
+                }
             }
         }
     }

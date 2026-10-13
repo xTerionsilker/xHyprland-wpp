@@ -191,6 +191,10 @@ Window {
                 console.log("CANCEL");
                 Qt.quit();
             }
+            onConfirmed: {
+                stopSpin();
+                confirm(view.currentIndex);
+            }
             onStepped: function (delta) {
                 stopSpin();
                 if (delta > 0)
@@ -233,6 +237,10 @@ Window {
             onJumped: function (idx) {
                 stopSpin();
                 view.currentIndex = idx;
+            }
+            onConfirmed: function (idx) {
+                stopSpin();
+                confirm(idx);
             }
         }
 
@@ -279,6 +287,10 @@ Window {
                     view.currentIndex = idx;
                 }
                 onCardDoubleClicked: function (idx) {
+                    confirm(idx);
+                }
+                onCardRightClicked: function (idx) {
+                    stopSpin();
                     confirm(idx);
                 }
             }

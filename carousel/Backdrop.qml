@@ -13,6 +13,7 @@ Item {
     property int rootH: 1080
 
     signal cancelled()
+    signal confirmed()
     signal stepped(int delta)
 
     property string displayFile: currentFile
@@ -273,7 +274,14 @@ Item {
     }
     MouseArea {
         anchors.fill: parent
-        onClicked: backdropRoot.cancelled()
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: (mouse) => {
+            if (mouse.button === Qt.RightButton) {
+                backdropRoot.confirmed();
+            } else {
+                backdropRoot.cancelled();
+            }
+        }
         onWheel: function (wheel) {
             if (wheel.angleDelta.y === 0)
                 return;
