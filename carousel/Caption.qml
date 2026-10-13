@@ -18,7 +18,6 @@ Item {
     property bool isEmpty: false
     property bool isCurrent: false
     property string folderText: ""
-    property bool spinning: false
     property real enterBg: 1
     property color accentA: "#d8b4fe"
     property color accentB: "#a855f7"
@@ -112,7 +111,7 @@ Item {
         z: 10
         anchors.horizontalCenter: parent.horizontalCenter
         y: captionPill.y + captionPill.height + 8
-        text: captionRoot.folderText === "" ? "" : "▸ " + captionRoot.folderText + (captionRoot.spinning ? "   •   shuffling…" : "")
+        text: captionRoot.folderText === "" ? "" : "▸ " + captionRoot.folderText
         color: "#a78bfa"
         opacity: captionRoot.enterBg
         font.family: "MesloLGLDZ Nerd Font Mono"

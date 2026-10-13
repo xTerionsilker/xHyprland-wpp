@@ -208,7 +208,7 @@ cat ~/.cache/xHyprland-wpp/current.txt
 ```bash
 hyprctl plugin unload ~/.config/hypr/plugins/wallswitcher.so
 rm ~/.config/hypr/plugins/wallswitcher.so
-rm ~/.config/hypr/scripts/wallmenu.sh ~/.config/hypr/scripts/carousel.qml ~/.config/hypr/scripts/Backdrop.qml ~/.config/hypr/scripts/Header.qml ~/.config/hypr/scripts/Caption.qml ~/.config/hypr/scripts/Filmstrip.qml ~/.config/hypr/scripts/WallpaperCard.qml ~/.config/hypr/scripts/HintBar.qml ~/.config/hypr/scripts/RouletteButton.qml ~/.config/hypr/scripts/WallUtils.js ~/.config/hypr/scripts/wofi-wall.css
+rm ~/.config/hypr/scripts/wallmenu.sh ~/.config/hypr/scripts/carousel.qml ~/.config/hypr/scripts/Backdrop.qml ~/.config/hypr/scripts/Header.qml ~/.config/hypr/scripts/Caption.qml ~/.config/hypr/scripts/Filmstrip.qml ~/.config/hypr/scripts/WallpaperCard.qml ~/.config/hypr/scripts/HintBar.qml ~/.config/hypr/scripts/WallUtils.js ~/.config/hypr/scripts/wofi-wall.css
 rm ~/.local/bin/xhyprland-wpp-menu
 ```
 

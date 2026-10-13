@@ -55,10 +55,10 @@ If unload fails because the plugin is not loaded, continue with rebuild + load.
   the compositor (see rules below).
 - `scripts/wallmenu.sh` — the single unified menu. Tries QML carousel first,
   falls back to wofi grid, then rofi. Parses `SELECT:` lines from stdout.
-- `carousel/carousel.qml` — state machine (model, roulette, PathView,
+- `carousel/carousel.qml` — state machine (model, PathView,
   smoke wiring). Presentational pieces live next to it, one component per file:
-  `Backdrop` / `Header` / `Caption` / `Filmstrip` / `WallpaperCard` / `HintBar` /
-  `RouletteButton` (state in via props, events out via signals) + `WallUtils.js`
+  `Backdrop` / `Header` / `Caption` / `Filmstrip` / `WallpaperCard` / `HintBar`
+  (state in via props, events out via signals) + `WallUtils.js`
   (pure helpers, `.pragma library`). Install requires ALL of them side by side —
   sibling imports resolve relative to `carousel.qml`, `wallmenu.sh` needs no change.
   Data via `carousel-data.js` (`var files = [...]`), rewritten by the script each launch.
@@ -108,8 +108,7 @@ If unload fails because the plugin is not loaded, continue with rebuild + load.
 - `bash -n scripts/wallmenu.sh`, `qmllint carousel/*.qml` (all of them)
 - Offscreen run (needs a `carousel-data.js` with real files next to the QML):
   `QT_QPA_PLATFORM=offscreen timeout 20 qml6 carousel.qml -- --smoke` → quits via timer;
-  `--smoke-select N` → prints `SELECT:<path>`; `--smoke-roulette` → prints
-  `ROULETTE landed=<i> steps=<n>` and never `SELECT`. Wrap in
+  `--smoke-select N` → prints `SELECT:<path>`. Wrap in
   `script -qec ...` (pty) or console output is suppressed — same as the wrapper does.
 - Live checks need the user's screen: `hyprctl plugin list`, `hyprctl hyprpaper listactive`,
   `hyprctl configerrors`, `~/.cache/xHyprland-wpp/current.txt`.

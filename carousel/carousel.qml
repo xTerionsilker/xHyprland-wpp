@@ -17,7 +17,6 @@ import "WallUtils.js" as WallUtils
 //   Filmstrip.qml     — synced thumbnails, click to jump
 //   WallpaperCard.qml — main PathView card delegate (glass deck stack)
 //   HintBar.qml       — key hint chips
-//   RouletteButton.qml— shuffle pill
 //   WallUtils.js      — pure path/string helpers (.pragma library)
 
 Window {
@@ -142,30 +141,6 @@ Window {
         return e.isEmpty ? "" : e.filePath;
     }
 
-    // Roulette: smooth spin-up, 3 laps, smooth slowdown on a random one.
-    // Applies nothing — just lands the highlight (Enter applies).
-    property bool spinning: false
-    property int spinTotal: 0
-    property int spinDone: 0
-
-    function startRoulette() {
-        if (spinning || root.isEmpty || wallModel.count < 2)
-            return;
-        var n = wallModel.count;
-        spinTotal = 3 * n + Math.floor(Math.random() * n);
-        spinDone = 0;
-        spinning = true;
-        spinTimer.interval = 240;
-        spinTimer.start();
-    }
-
-    function stopSpin() {
-        if (spinning) {
-            spinTimer.stop();
-            spinning = false;
-        }
-    }
-
     function confirm(idx) {
         if (idx < 0 || idx >= wallModel.count)
             return;
@@ -192,11 +167,9 @@ Window {
                 Qt.quit();
             }
             onConfirmed: {
-                stopSpin();
                 confirm(view.currentIndex);
             }
             onStepped: function (delta) {
-                stopSpin();
                 if (delta > 0)
                     view.incrementCurrentIndex();
                 else
@@ -213,11 +186,9 @@ Window {
             maxWidth: root.width - 120
             accent: root.accentB
             onJumped: function (idx) {
-                stopSpin();
                 view.currentIndex = idx;
             }
             onConfirmed: function (idx) {
-                stopSpin();
                 confirm(idx);
             }
         }
@@ -237,15 +208,6 @@ Window {
         HintBar {
             enterBg: root.enterBg
             enterRise: root.enterRise
-        }
-
-        RouletteButton {
-            spinning: root.spinning
-            enterBg: root.enterBg
-            accentA: root.accentA
-            accentB: root.accentB
-            accentC: root.accentC
-            onPressed: startRoulette()
         }
 
         PathView {
@@ -269,7 +231,6 @@ Window {
                     confirm(idx);
                 }
                 onCardRightClicked: function (idx) {
-                    stopSpin();
                     confirm(idx);
                 }
             }
@@ -337,36 +298,27 @@ Window {
             }
 
             Keys.onLeftPressed: {
-                stopSpin();
                 if (!root.isEmpty)
                     decrementCurrentIndex();
             }
             Keys.onRightPressed: {
-                stopSpin();
                 if (!root.isEmpty)
                     incrementCurrentIndex();
             }
             Keys.onReturnPressed: {
-                stopSpin();
                 confirm(view.currentIndex);
             }
             Keys.onEnterPressed: {
-                stopSpin();
                 confirm(view.currentIndex);
             }
             Keys.onEscapePressed: {
-                stopSpin();
                 console.log("CANCEL");
                 Qt.quit();
             }
             Keys.onPressed: (event) => {
-                if (event.key === Qt.Key_R)
-                    startRoulette();
-                else if (event.key === Qt.Key_Home) {
-                    stopSpin();
+                if (event.key === Qt.Key_Home) {
                     view.currentIndex = 0;
                 } else if (event.key === Qt.Key_End) {
-                    stopSpin();
                     view.currentIndex = view.count - 1;
                 }
             }
@@ -374,7 +326,6 @@ Window {
                 onWheel: function (event) {
                     if (event.angleDelta.y === 0)
                         return;
-                    stopSpin();
                     if (event.angleDelta.y > 0)
                         view.decrementCurrentIndex();
                     else
@@ -385,34 +336,6 @@ Window {
     } // scene
 
     Timer {
-        id: spinTimer
-        repeat: true
-        interval: 240
-        onTriggered: {
-            view.incrementCurrentIndex();
-            spinDone++;
-            if (spinDone >= spinTotal) {
-                spinTimer.stop();
-                spinning = false;
-                if (smokeRoulette) {
-                    console.log("ROULETTE landed=" + view.currentIndex + " steps=" + spinDone);
-                    Qt.quit();
-                }
-                return;
-            }
-            var p = spinDone / spinTotal;
-            var iv;
-            if (p < 0.3)
-                iv = 240 + (50 - 240) * (p / 0.3); // spin-up
-            else if (p < 0.7)
-                iv = 50; // cruise
-            else
-                iv = 50 + (320 - 50) * ((p - 0.7) / 0.3); // slowdown
-            spinTimer.interval = Math.round(iv);
-        }
-    }
-
-    Timer {
         id: smokeTimer
         interval: 1500
         repeat: false
@@ -420,7 +343,6 @@ Window {
     }
 
     property int selectIndex: -1
-    property bool smokeRoulette: false
     property string shotPath: ""
     Timer {
         id: selectTimer
@@ -457,9 +379,6 @@ Window {
             selectIndex = parseInt(args[selPos + 1], 10);
             selectTimer.start();
         }
-        smokeRoulette = args.indexOf("--smoke-roulette") !== -1;
-        if (smokeRoulette)
-            startRoulette();
         var shotPos = args.indexOf("--shot");
         if (shotPos !== -1 && shotPos + 1 < args.length) {
             shotPath = args[shotPos + 1];
