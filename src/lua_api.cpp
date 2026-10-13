@@ -1,5 +1,8 @@
 #include "lua_api.hpp"
+#include "backend.hpp"
 #include "dispatchers.hpp"
+#include "state.hpp"
+#include "wallpapers.hpp"
 
 extern "C" {
 #include <lauxlib.h>
@@ -38,17 +41,29 @@ int luaMenu(lua_State* L) {
 }
 
 int luaCurrent(lua_State* L) {
-    (void)L;
     try {
         ::onCurrent("");
+        std::string cur = loadCurrent();
+        lua_pushstring(L, cur.c_str());
+        return 1;
     } catch (...) {}
     return 0;
 }
 
 int luaInfo(lua_State* L) {
-    (void)L;
     try {
         ::onInfo("");
+        auto        walls = listWallpapers();
+        std::string cur   = loadCurrent();
+        std::string b     = effectiveBackend();
+        lua_newtable(L);
+        lua_pushinteger(L, static_cast<lua_Integer>(walls.size()));
+        lua_setfield(L, -2, "count");
+        lua_pushstring(L, b.c_str());
+        lua_setfield(L, -2, "backend");
+        lua_pushstring(L, cur.c_str());
+        lua_setfield(L, -2, "current");
+        return 1;
     } catch (...) {}
     return 0;
 }

@@ -14,9 +14,10 @@ bool swwwAlive() {
         if (!commandExists("swww"))
             return false;
         // timeout keeps a wedged daemon from freezing the compositor thread.
+        // 0.5s is generous for a local IPC query while keeping any freeze sub-second.
         std::string cmd;
         if (commandExists("timeout"))
-            cmd = "timeout 2 swww query >/dev/null 2>&1";
+            cmd = "timeout 0.5 swww query >/dev/null 2>&1";
         else
             cmd = "swww query >/dev/null 2>&1";
         int rc = ::system(cmd.c_str());
@@ -53,12 +54,14 @@ std::string effectiveBackend() {
 // Update hyprpaper.conf so that hyprpaper re-applies the wallpaper automatically
 // when it recreates its output surface after a DPMS wake or monitor reconnect.
 // We rewrite the whole file: preserve splash/ipc lines, replace preload+wallpaper entries.
-static void updateHyprpaperConf(const std::string& path) {
+static void updateHyprpaperConf(const std::string& path, const std::string& fit) {
     try {
         const char* h = std::getenv("HOME");
         if (!h)
             return;
         fs::path confPath = fs::path(h) / ".config" / "hypr" / "hyprpaper.conf";
+        std::error_code ec;
+        fs::create_directories(confPath.parent_path(), ec);
 
         // Read existing file, preserve non-wallpaper directives (splash, ipc, etc.)
         std::vector<std::string> kept;
@@ -73,7 +76,7 @@ static void updateHyprpaperConf(const std::string& path) {
             }
         } catch (...) {}
 
-        // Write back: preserved lines + current preload + wallpaper fallback
+        // Write back: preserved lines + current preload + wallpaper fallback with fit mode
         fs::path      tmp = confPath;
         tmp += ".tmp." + std::to_string(::getpid());
         std::ofstream out(tmp, std::ios::trunc);
@@ -82,11 +85,12 @@ static void updateHyprpaperConf(const std::string& path) {
         for (auto& l : kept)
             out << l << "\n";
         out << "preload = " << path << "\n";
-        out << "wallpaper = ," << path << "\n";
+        out << "wallpaper = ," << path << "," << fit << "\n";
         out.flush();
         out.close();
-        std::error_code ec;
         fs::rename(tmp, confPath, ec);
+        if (ec)
+            fs::remove(tmp, ec);
     } catch (...) {}
 }
 
@@ -133,7 +137,7 @@ void applyPhoto(const std::string& path, const std::string& backend) {
         runDetached(cmd);
         // Keep hyprpaper.conf in sync so the wallpaper survives DPMS wake /
         // monitor reconnect (hyprpaper re-reads the conf when it recreates the output surface).
-        updateHyprpaperConf(path);
+        updateHyprpaperConf(path, fit);
     }
 
     saveCurrent(path);
@@ -165,7 +169,10 @@ void reapplyCurrentWallpaper() {
             return;
         // Sync metadata sinks only; don't re-send the full IPC wallpaper command
         // (hyprpaper is already showing it — sending again would restart the transition).
-        updateHyprpaperConf(cur);
+        const char* h = std::getenv("HOME");
+        fs::path confPath = h ? (fs::path(h) / ".config" / "hypr" / "hyprpaper.conf") : "";
+        if (effectiveBackend() == "hyprpaper" || (!confPath.empty() && fs::exists(confPath, ec)))
+            updateHyprpaperConf(cur, validatedFit());
         syncNoctalia(cur);
     } catch (...) {}
 }

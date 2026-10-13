@@ -26,7 +26,7 @@ depth_args=()
 if [[ "$WALL_RECURSIVE" != "1" && "$WALL_RECURSIVE" != "true" ]]; then
   depth_args=(-maxdepth 1)
 fi
-mapfile -t WALLPAPERS < <(find "$WALL_DIR" "${depth_args[@]}" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.bmp' -o -iname '*.tiff' -o -iname '*.tif' -o -iname '*.jxl' -o -iname '*.avif' \) | sort)
+mapfile -t WALLPAPERS < <(find -L "$WALL_DIR" "${depth_args[@]}" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.bmp' -o -iname '*.tiff' -o -iname '*.tif' -o -iname '*.jxl' -o -iname '*.avif' \) | LC_COLLATE=C sort)
 
 if [[ ${#WALLPAPERS[@]} -eq 0 ]]; then
   notify-send "wallswitcher" "No wallpapers in $WALL_DIR" 2>/dev/null || true
@@ -46,10 +46,10 @@ fi
 if [[ -z "$cur" ]]; then
   live=""
   if command -v hyprctl >/dev/null 2>&1; then
-    live="$(timeout 2 hyprctl hyprpaper listactive 2>/dev/null | grep -oE '/[^ :"]+' | head -n 1 || true)"
+    live="$(timeout 2 hyprctl hyprpaper listactive 2>/dev/null | sed -n 's/^[^:]*: //p' | head -n 1 || true)"
   fi
   if [[ -z "$live" ]] && command -v swww >/dev/null 2>&1; then
-    live="$(timeout 2 swww query 2>/dev/null | grep -oE '/[^ :"]+' | head -n 1 || true)"
+    live="$(timeout 2 swww query 2>/dev/null | sed -n 's/.*: //p' | head -n 1 || true)"
   fi
   cur="$live"
 fi
@@ -151,7 +151,7 @@ if [[ -n "$CAROUSEL" && -n "$QMLBIN" ]] && command -v script >/dev/null 2>&1; th
   } > "$data_file"
   # qml6 swallows console.log in a pipe — run under a pty via script(1),
   # lines look like "qml: SELECT:/path".
-  raw="$(script -qec "$QMLBIN $CAROUSEL" /dev/null 2>/dev/null | tr -d '\r' || true)"
+  raw="$(script -qec "$QMLBIN \"$CAROUSEL\"" /dev/null 2>/dev/null | tr -d '\r' || true)"
   if [[ "$raw" =~ SELECT: ]]; then
     chosen="$(printf '%s' "$raw" | grep -E 'SELECT:' | tail -1 || true)"
     path="${chosen#*SELECT:}"

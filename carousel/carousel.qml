@@ -12,8 +12,6 @@ import "WallUtils.js" as WallUtils
 //
 // Layout (one component per file, same directory):
 //   Backdrop.qml      — blurred wallpaper + orbs + vignette + click/wheel
-//   Header.qml        — glass counter pill with count / index
-//   Caption.qml       — CURRENT badge + filename + folder line
 //   Filmstrip.qml     — synced thumbnails, click to jump
 //   WallpaperCard.qml — main PathView card delegate (glass deck stack)
 //   HintBar.qml       — key hint chips
@@ -103,42 +101,12 @@ Window {
         return 0;
     }
 
-    function folderName() {
-        var probe = currentPath();
-        if (probe !== "") {
-            var i = probe.lastIndexOf("/");
-            if (i > 0) {
-                var dir = probe.slice(0, i);
-                var j = dir.lastIndexOf("/");
-                return j >= 0 ? dir.slice(j + 1) : dir;
-            }
-        }
-        var arr = rawFiles();
-        if (arr.length > 0) {
-            var f = arr[0];
-            var k = f.lastIndexOf("/");
-            if (k > 0) {
-                var d = f.slice(0, k);
-                var l = d.lastIndexOf("/");
-                return l >= 0 ? d.slice(l + 1) : d;
-            }
-        }
-        return "";
-    }
-
     function isCurrentPath(p) {
         if (p === "" || root.currentFile === "")
             return false;
         if (p === root.currentFile)
             return true;
         return WallUtils.baseName(p) === WallUtils.baseName(root.currentFile);
-    }
-
-    function currentPath() {
-        if (wallModel.count === 0 || view.currentIndex < 0 || view.currentIndex >= wallModel.count)
-            return "";
-        var e = wallModel.get(view.currentIndex);
-        return e.isEmpty ? "" : e.filePath;
     }
 
     function confirm(idx) {
@@ -220,6 +188,7 @@ Window {
                 cardH: root.cardH
                 enterClock: root.enterClock
                 viewCurrent: view.currentIndex
+                viewCount: view.count
                 isCurrentWallpaper: (!isEmpty && filePath !== "") && root.isCurrentPath(filePath)
                 accentA: root.accentA
                 accentB: root.accentB

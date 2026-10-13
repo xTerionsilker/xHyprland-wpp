@@ -3,8 +3,9 @@
 
 #include <hyprland/src/plugins/PluginAPI.hpp>
 
-#include <cstdlib>
-#include <thread>
+#include <fcntl.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 void notify(const std::string& msg, bool err) {
     try {
@@ -23,12 +24,34 @@ void notify(const std::string& msg, bool err) {
 
 void runDetached(const std::string& cmd) {
     try {
-        // cmd is copied into the thread: safe if the plugin unloads while it runs.
-        // Exceptions inside a detached thread would terminate the compositor, so swallow everything.
-        std::thread([cmd] {
-            try {
-                ::system(cmd.c_str());
-            } catch (...) {}
-        }).detach();
+        if (cmd.empty() || G_EXITING.load())
+            return;
+
+        // Double fork: the grandchild is adopted by init / systemd user session
+        // and has its own completely independent process address space.
+        // This avoids any background execution touching wallswitcher.so code
+        // after dlclose() / plugin unload.
+        pid_t pid = ::fork();
+        if (pid < 0)
+            return;
+        if (pid == 0) {
+            // First child: fork grandchild and terminate immediately
+            pid_t pid2 = ::fork();
+            if (pid2 == 0) {
+                ::setsid();
+                int fd = ::open("/dev/null", O_RDWR);
+                if (fd >= 0) {
+                    ::dup2(fd, STDIN_FILENO);
+                    ::dup2(fd, STDOUT_FILENO);
+                    ::dup2(fd, STDERR_FILENO);
+                    ::close(fd);
+                }
+                ::execl("/bin/sh", "sh", "-c", cmd.c_str(), (char*)nullptr);
+                ::_exit(127);
+            }
+            ::_exit(0);
+        }
+        // Parent: reap the intermediate child immediately
+        ::waitpid(pid, nullptr, 0);
     } catch (...) {}
 }

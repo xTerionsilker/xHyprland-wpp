@@ -13,6 +13,7 @@ Item {
     property int cardH: 350
     property real enterClock: 1
     property int viewCurrent: 0
+    property int viewCount: 0
     property bool isCurrentWallpaper: false
     property color accentA: "#d8b4fe"
     property color accentB: "#a855f7"
@@ -24,8 +25,10 @@ Item {
 
     width: cardRoot.cardW
     height: cardRoot.cardH
-    // Entrance: center first, ±k pairs together (delay by distance from current).
-    property real enterP: Math.max(0, Math.min(1, (cardRoot.enterClock - Math.abs(index - cardRoot.viewCurrent) * 0.12) / 0.4))
+    // Entrance: center first, ±k pairs together (delay by distance from current, honoring wrap).
+    property int rawDist: Math.abs(index - cardRoot.viewCurrent)
+    property int cyclicDist: (cardRoot.viewCount > 1) ? Math.min(rawDist, cardRoot.viewCount - rawDist) : rawDist
+    property real enterP: Math.max(0, Math.min(1, (cardRoot.enterClock - cardRoot.cyclicDist * 0.12) / 0.4))
     property real enterE: 1 - Math.pow(1 - enterP, 3)
     scale: PathView.cardScale * (0.5 + 0.5 * enterE)
     opacity: (cardRoot.isCurrentWallpaper && !PathView.isCurrentItem) ? Math.max(PathView.cardOpacity, 0.65) * enterE : (PathView.cardOpacity * enterE)
