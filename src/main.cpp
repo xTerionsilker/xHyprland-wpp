@@ -1,9 +1,11 @@
 // wallswitcher — thin plugin entry point.
 // Logic lives in modules: util, config, wallpapers, state, exec,
 // backend, dispatchers, lua_api. This file only registers them.
+#include "backend.hpp"
 #include "dispatchers.hpp"
 #include "globals.hpp"
 #include "lua_api.hpp"
+#include "state.hpp"
 #include "version.hpp"
 
 #include <hyprland/src/plugins/PluginAPI.hpp>
@@ -84,6 +86,12 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
 
         try {
             HyprlandAPI::addNotification(PHANDLE, "[wallswitcher] loaded v" WALLSWITCHER_VERSION, CHyprColor{0.25, 0.8, 0.5, 1.0}, 2500);
+        } catch (...) {}
+
+        // On startup: re-apply saved wallpaper to hyprpaper.conf and Noctalia
+        // so the lock screen shows the right image immediately after load.
+        try {
+            reapplyCurrentWallpaper();
         } catch (...) {}
     } catch (...) {
         // last-resort guard: init must never throw into Hyprland

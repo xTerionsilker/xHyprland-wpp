@@ -7,6 +7,7 @@
 
 #include <chrono>
 #include <cstdlib>
+#include <fstream>
 
 bool swwwAlive() {
     try {
@@ -49,6 +50,57 @@ std::string effectiveBackend() {
     }
 }
 
+// Update hyprpaper.conf so that hyprpaper re-applies the wallpaper automatically
+// when it recreates its output surface after a DPMS wake or monitor reconnect.
+// We rewrite the whole file: preserve splash/ipc lines, replace preload+wallpaper entries.
+static void updateHyprpaperConf(const std::string& path) {
+    try {
+        const char* h = std::getenv("HOME");
+        if (!h)
+            return;
+        fs::path confPath = fs::path(h) / ".config" / "hypr" / "hyprpaper.conf";
+
+        // Read existing file, preserve non-wallpaper directives (splash, ipc, etc.)
+        std::vector<std::string> kept;
+        try {
+            std::ifstream in(confPath);
+            std::string   line;
+            while (std::getline(in, line)) {
+                std::string low = toLower(trim(line));
+                if (low.rfind("preload", 0) == 0 || low.rfind("wallpaper", 0) == 0)
+                    continue;
+                kept.push_back(line);
+            }
+        } catch (...) {}
+
+        // Write back: preserved lines + current preload + wallpaper fallback
+        fs::path      tmp = confPath;
+        tmp += ".tmp." + std::to_string(::getpid());
+        std::ofstream out(tmp, std::ios::trunc);
+        if (!out)
+            return;
+        for (auto& l : kept)
+            out << l << "\n";
+        out << "preload = " << path << "\n";
+        out << "wallpaper = ," << path << "\n";
+        out.flush();
+        out.close();
+        std::error_code ec;
+        fs::rename(tmp, confPath, ec);
+    } catch (...) {}
+}
+
+// Notify Noctalia about the new wallpaper so its lock screen shows the right image.
+// noctalia msg wallpaper-set <path> is fire-and-forget; missing binary is silently ignored.
+static void syncNoctalia(const std::string& path) {
+    try {
+        if (!commandExists("noctalia"))
+            return;
+        std::string cmd = "noctalia msg wallpaper-set " + shellQuote(path) + " >/dev/null 2>&1";
+        runDetached(cmd);
+    } catch (...) {}
+}
+
 namespace {
 
 void applyPhoto(const std::string& path, const std::string& backend) {
@@ -74,14 +126,20 @@ void applyPhoto(const std::string& path, const std::string& backend) {
         std::string fit = validatedFit();
         // New hyprpaper syntax (0.8+): wallpaper "mon,path,fit".
         // Empty mon = fallback for all monitors. Old versions fall back to reload.
-        std::string arg     = "," + path + "," + fit;
-        std::string argOld  = "," + path;
-        std::string cmd     = "hyprctl hyprpaper wallpaper " + shellQuote(arg) + " >/dev/null 2>&1 || hyprctl hyprpaper reload " +
+        std::string arg    = "," + path + "," + fit;
+        std::string argOld = "," + path;
+        std::string cmd    = "hyprctl hyprpaper wallpaper " + shellQuote(arg) + " >/dev/null 2>&1 || hyprctl hyprpaper reload " +
             shellQuote(argOld) + " >/dev/null 2>&1 || hyprctl hyprpaper wallpaper " + shellQuote(argOld) + " >/dev/null 2>&1";
         runDetached(cmd);
+        // Keep hyprpaper.conf in sync so the wallpaper survives DPMS wake /
+        // monitor reconnect (hyprpaper re-reads the conf when it recreates the output surface).
+        updateHyprpaperConf(path);
     }
 
     saveCurrent(path);
+    // Keep Noctalia's internal wallpaper pointer in sync so the lock screen
+    // shows the correct image instead of a stale/missing path.
+    syncNoctalia(path);
 }
 
 } // namespace
@@ -95,4 +153,19 @@ void applyWallpaper(const std::string& path) {
             saveCurrent(path);
         } catch (...) {}
     }
+}
+
+void reapplyCurrentWallpaper() {
+    try {
+        std::string cur = loadCurrent();
+        if (cur.empty())
+            return;
+        std::error_code ec;
+        if (!fs::exists(cur, ec))
+            return;
+        // Sync metadata sinks only; don't re-send the full IPC wallpaper command
+        // (hyprpaper is already showing it — sending again would restart the transition).
+        updateHyprpaperConf(cur);
+        syncNoctalia(cur);
+    } catch (...) {}
 }
