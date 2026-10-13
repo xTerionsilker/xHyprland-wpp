@@ -204,28 +204,6 @@ Window {
             }
         }
 
-        Header {
-            currentIndex: view.currentIndex
-            totalCount: root.isEmpty ? 0 : wallModel.count
-            enterBg: root.enterBg
-            enterRise: root.enterRise
-        }
-
-        Caption {
-            captionY: Math.round(root.height / 2 + root.cardH / 2 + 52 + root.enterRise)
-            maxWidth: root.width - 80
-            titleText: root.isEmpty ? "No wallpapers" : (view.count === 0 ? "No wallpapers" : WallUtils.nameNoExt(currentPath()))
-            extText: WallUtils.extOf(currentPath())
-            showExt: !root.isEmpty && view.count > 0 && WallUtils.extOf(currentPath()) !== ""
-            isEmpty: root.isEmpty
-            isCurrent: isCurrentPath(currentPath())
-            folderText: folderName()
-            spinning: root.spinning
-            enterBg: root.enterBg
-            accentA: root.accentA
-            accentB: root.accentB
-        }
-
         Filmstrip {
             id: strip
             model: wallModel
@@ -280,6 +258,7 @@ Window {
                 cardH: root.cardH
                 enterClock: root.enterClock
                 viewCurrent: view.currentIndex
+                isCurrentWallpaper: (!isEmpty && filePath !== "") && root.isCurrentPath(filePath)
                 accentA: root.accentA
                 accentB: root.accentB
                 accentC: root.accentC

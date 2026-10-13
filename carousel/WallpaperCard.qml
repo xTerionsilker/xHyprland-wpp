@@ -13,6 +13,7 @@ Item {
     property int cardH: 350
     property real enterClock: 1
     property int viewCurrent: 0
+    property bool isCurrentWallpaper: false
     property color accentA: "#d8b4fe"
     property color accentB: "#a855f7"
     property color accentC: "#4c1d95"
@@ -27,10 +28,10 @@ Item {
     property real enterP: Math.max(0, Math.min(1, (cardRoot.enterClock - Math.abs(index - cardRoot.viewCurrent) * 0.12) / 0.4))
     property real enterE: 1 - Math.pow(1 - enterP, 3)
     scale: PathView.cardScale * (0.5 + 0.5 * enterE)
-    opacity: PathView.cardOpacity * enterE
+    opacity: (cardRoot.isCurrentWallpaper && !PathView.isCurrentItem) ? Math.max(PathView.cardOpacity, 0.65) * enterE : (PathView.cardOpacity * enterE)
     rotation: PathView.cardAngle
     visible: PathView.onPath
-    z: PathView.isCurrentItem ? 5 : 0
+    z: PathView.isCurrentItem ? 5 : (cardRoot.isCurrentWallpaper ? 2 : 0)
 
     // Soft drop shadow.
     Rectangle {
@@ -40,46 +41,34 @@ Item {
         height: parent.height
         radius: 14
         color: "#000000"
-        opacity: PathView.isCurrentItem ? 0.6 : 0.4
+        opacity: (PathView.isCurrentItem || cardRoot.isCurrentWallpaper) ? 0.6 : 0.4
     }
-    // Active ring: 2px purple gradient, echoing the Hyprland active border.
-    // Plus a soft outer purple glow on the centered card (glass deck).
+    // Purple outline on the current wallpaper card.
     Rectangle {
         anchors.fill: parent
-        anchors.margins: -2
-        radius: 16
-        visible: PathView.isCurrentItem
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop {
-                position: 0.0
-                color: cardRoot.accentA
-            }
-            GradientStop {
-                position: 0.55
-                color: cardRoot.accentB
-            }
-            GradientStop {
-                position: 1.0
-                color: cardRoot.accentC
-            }
-        }
-    }
-    Rectangle {
-        anchors.fill: parent
-        anchors.margins: -8
-        radius: 22
-        visible: PathView.isCurrentItem
+        anchors.margins: -3
+        radius: 17
+        visible: cardRoot.isCurrentWallpaper
         color: "transparent"
-        border.width: 1
-        border.color: "#44a855f7"
+        border.width: 3
+        border.color: "#c084fc"
+    }
+    // Soft outer purple glow on the current wallpaper card.
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: -7
+        radius: 21
+        visible: cardRoot.isCurrentWallpaper
+        color: "transparent"
+        border.width: 2
+        border.color: "#66a855f7"
     }
     Rectangle {
         anchors.fill: parent
         radius: 14
         color: "#140a1e"
-        border.width: PathView.isCurrentItem ? 0 : 1
-        border.color: "#44c084fc"
+        border.width: cardRoot.isCurrentWallpaper ? 0 : 1
+        border.color: "#1fffffff"
         // Empty placeholder card.
         Column {
             anchors.centerIn: parent
