@@ -42,6 +42,7 @@ If unload fails because the plugin is not loaded, continue with rebuild + load.
 
 ## Standing user rules
 
+- All work, commits, and pushes must strictly target the `in-dev` branch. Never merge anything into `main` or commit directly to `main`.
 - Commit only when explicitly asked. Messages in English. Never `git push`.
 - Local install paths (user's machine): plugin `~/.config/hypr/plugins/wallswitcher.so`,
   menu files `~/.config/hypr/scripts/` (`wallmenu.sh`, `carousel/*.qml` + `WallUtils.js`, `wofi-wall.css`),
