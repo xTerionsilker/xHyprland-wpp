@@ -127,7 +127,7 @@ sudo dnf install hyprland-devel gcc-c++ make pkgconf-pkg-config qt6-qtdeclarativ
 Clone the repository and build the shared library in the project directory:
 
 ```bash
-git clone https://github.com/xTerion-code/xHyprland-wpp.git
+git clone https://github.com/xTerionsilker/xHyprland-wpp.git
 cd xHyprland-wpp
 make
 ```
@@ -179,7 +179,7 @@ The plugin discovers the menu in the following search order:
 ### Alternative: Install via hyprpm
 
 ```bash
-hyprpm add https://github.com/xTerion-code/xHyprland-wpp
+hyprpm add https://github.com/xTerionsilker/xHyprland-wpp
 hyprpm enable wallswitcher
 ```
 
