@@ -4,8 +4,11 @@
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-00599C?style=for-the-badge&logo=c%2B%2B&logoColor=white)](https://isocpp.org/)
 [![Qt6](https://img.shields.io/badge/Qt-6.x-41CD52?style=for-the-badge&logo=qt&logoColor=white)](https://qt.io/)
 [![Wayland](https://img.shields.io/badge/Wayland-Native-FF6F00?style=for-the-badge&logo=wayland&logoColor=white)](https://wayland.freedesktop.org/)
+[![Version](https://img.shields.io/badge/version-2.0.0-b91c1c?style=for-the-badge&logo=github&logoColor=white)](https://github.com/xTerionsilker/xHyprland-wpp)
 
 **xHyprland-wpp** (*wallpaper plugin*) is a native C++23 Hyprland plugin (`wallswitcher`) paired with a Qt6 Wayland gallery menu (thumbnail grid + group rail + preview pane). It switches and manages desktop wallpapers across all connected monitors with zero-exception crash safety, backend abstraction for `swww` and `hyprpaper`, and support for both classic `hyprland.conf` and modern `hyprland.lua` configurations.
+
+Current version is **2.0.0**. The whole UI follows a red-black theme: the QML gallery, the `wofi` grid and the `rofi` grid all share the same `#0d0000` surface with `#ef4444` accents.
 
 ---
 
@@ -25,6 +28,7 @@
   - [Options Reference](#options-reference)
 - [Dispatchers & Lua API](#dispatchers--lua-api)
 - [Interactive Gallery Controls](#interactive-gallery-controls)
+  - [Wallpaper Groups](#wallpaper-groups)
 - [Backends](#backends)
 - [Verification & Diagnostics](#verification--diagnostics)
 - [Troubleshooting](#troubleshooting)
@@ -50,8 +54,9 @@
   - Applies wallpapers across all active outputs automatically.
 - **Wide Format Support**:
   - Discovers `.jpg`, `.jpeg`, `.png`, `.webp`, `.bmp`, `.tiff`, `.tif`, `.jxl`, and `.avif` images with optional recursive folder scanning.
+  - Subfolders become wallpaper groups (see [Wallpaper Groups](#wallpaper-groups)).
 - **Multi-Tier Menu Fallback**:
-  - Tries Qt6 carousel first; falls back gracefully to `wofi` image grid, then `rofi` grid if Qt6 is unavailable.
+  - Tries the Qt6 gallery first; falls back gracefully to `wofi` image grid, then `rofi` grid if Qt6 is unavailable.
 
 ---
 
@@ -65,10 +70,15 @@ xHyprland-wpp/
 │   ├── lua_api.cpp           # Lua function bindings (hl.plugin.wallswitcher.*)
 │   ├── backend.cpp           # swww / hyprpaper execution & detection
 │   ├── config.cpp            # Hyprland config option handlers
-│   └── wallpapers.cpp        # Filesystem scanner & extension filters
+│   ├── wallpapers.cpp        # Filesystem scanner, group sorting & index lookup
+│   ├── state.cpp             # current.txt persistence (load/save active path)
+│   ├── exec.cpp              # Detached shell runner + notifications
+│   ├── util.cpp              # String/path/shell helpers (expandUser, isPhoto, …)
+│   ├── globals.cpp           # Shared plugin/config handles
+│   └── version.hpp           # WALLSWITCHER_VERSION (current: 2.0.0)
 ├── scripts/
 │   └── wallmenu.sh           # Unified launcher script (QML -> wofi -> rofi)
-├── carousel/                 # Qt6 QML modular carousel
+├── carousel/                 # Qt6 QML modular gallery
 │   ├── carousel.qml          # Window, gallery state machine & keyboard nav
 │   ├── GroupRail.qml         # Group filter chips (All + subfolders)
 │   ├── PhotoGrid.qml         # Uniform thumbnail grid (root IS the GridView)
@@ -265,7 +275,7 @@ hl.bind("SUPER", "R", function() hl.plugin.wallswitcher.random() end)
 |---|---|---|---|
 | `plugin:wallswitcher:folder` | string | `~/Pictures/Wallpapers` | Absolute or `~`-relative path to the wallpaper directory. |
 | `plugin:wallswitcher:backend` | string | `auto` | Backend selector: `auto`, `swww`, or `hyprpaper`. `auto` prefers `swww` if its daemon responds, falling back to `hyprpaper`. |
-| `plugin:wallswitcher:recursive` | bool | `false` | Scan subdirectories recursively for wallpapers. |
+| `plugin:wallswitcher:recursive` | bool | `false` | Scan subdirectories recursively. Subfolders become gallery groups (group-sorted flat list). |
 | `plugin:wallswitcher:notify` | bool | `true` | Display desktop notifications upon wallpaper switch. Errors always notify. |
 | `plugin:wallswitcher:menu_command` | string | `auto` | Command invoked by `wallswitcher:menu`. `auto` checks standard locations. |
 | `plugin:wallswitcher:transition_type` | string | `grow` | `swww` transition animation: `none`, `simple`, `fade`, `left`, `right`, `top`, `bottom`, `wipe`, `wave`, `grow`, `center`, `outer`, `random`. |
@@ -281,8 +291,8 @@ Every dispatcher is accessible via `hyprctl dispatch` (classic) and `hl.plugin.w
 
 | Dispatcher | Lua Function | Parameters | Description |
 |---|---|---|---|
-| `wallswitcher:next` | `hl.plugin.wallswitcher.next()` | *none* | Switch to the next wallpaper in alphabetical order. |
-| `wallswitcher:prev` | `hl.plugin.wallswitcher.prev()` | *none* | Switch to the previous wallpaper in alphabetical order. |
+| `wallswitcher:next` | `hl.plugin.wallswitcher.next()` | *none* | Switch to the next wallpaper in group order (subfolder, then filename). |
+| `wallswitcher:prev` | `hl.plugin.wallswitcher.prev()` | *none* | Switch to the previous wallpaper in group order (subfolder, then filename). |
 | `wallswitcher:random` | `hl.plugin.wallswitcher.random()` | *none* | Switch to a random wallpaper from the collection. |
 | `wallswitcher:set` | `hl.plugin.wallswitcher.set(arg)` | `<path \| filename \| index>` | Apply a specific wallpaper by absolute path, filename, or 0-based index. |
 | `wallswitcher:menu` | `hl.plugin.wallswitcher.menu()` | *none* | Open the graphical gallery selector menu. |
@@ -328,6 +338,14 @@ When `wallswitcher:menu` opens, the gallery displays your collection as a thumbn
 ### Visual Indicators
 - **Red NOW Badge + Glow**: The wallpaper currently active in your system carries a red `NOW` badge with a glowing outline (`#f87171`), making it easy to identify even when browsing other groups.
 
+### Wallpaper Groups
+Subfolders of the wallpaper folder become groups (`mono`, `purple`, `red`, …):
+- Requires `plugin:wallswitcher:recursive = true` (or `= 1`).
+- The collection stays one flat list — no separators — sorted by subfolder name, then filename. Root-level files come first.
+- The same order drives everything: `next` / `prev` cycling, the gallery grid, and the `wofi` / `rofi` fallbacks.
+- In the gallery, each group gets a filter chip (`All` + one per group) with a live count; the header shows `N wallpapers · M groups · <active>`.
+- Data bridge: `wallmenu.sh` writes `carousel-data.js` with `var files` (legacy flat paths), `var current`, `var folder`, and `var items = [{path, group}, ...]` (group-sorted), which the QML reads at launch.
+
 ---
 
 ## Backends
@@ -357,8 +375,10 @@ hyprctl plugin list
 # 2. Check for Hyprland configuration syntax errors
 hyprctl configerrors
 
-# 3. Test plugin status dispatcher
+# 3. Test plugin status dispatcher (classic config)
 hyprctl dispatch wallswitcher:info
+# Under a Lua config use instead:
+# hyprctl eval 'hl.plugin.wallswitcher.info()'
 
 # 4. Check active backend output
 hyprctl hyprpaper listactive 2>/dev/null || swww query 2>/dev/null
