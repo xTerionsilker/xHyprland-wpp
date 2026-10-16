@@ -5,7 +5,7 @@
 [![Qt6](https://img.shields.io/badge/Qt-6.x-41CD52?style=for-the-badge&logo=qt&logoColor=white)](https://qt.io/)
 [![Wayland](https://img.shields.io/badge/Wayland-Native-FF6F00?style=for-the-badge&logo=wayland&logoColor=white)](https://wayland.freedesktop.org/)
 
-**xHyprland-wpp** (*wallpaper plugin*) is a native C++23 Hyprland plugin (`wallswitcher`) paired with a Qt6 Wayland glass-deck carousel menu. It switches and manages desktop wallpapers across all connected monitors with zero-exception crash safety, backend abstraction for `swww` and `hyprpaper`, and support for both classic `hyprland.conf` and modern `hyprland.lua` configurations.
+**xHyprland-wpp** (*wallpaper plugin*) is a native C++23 Hyprland plugin (`wallswitcher`) paired with a Qt6 Wayland gallery menu (thumbnail grid + group rail + preview pane). It switches and manages desktop wallpapers across all connected monitors with zero-exception crash safety, backend abstraction for `swww` and `hyprpaper`, and support for both classic `hyprland.conf` and modern `hyprland.lua` configurations.
 
 ---
 
@@ -17,14 +17,14 @@
 - [Installation & Build](#installation--build)
   - [1. Compile the Plugin](#1-compile-the-plugin)
   - [2. Deploy the Plugin (.so)](#2-deploy-the-plugin-so)
-  - [3. Install the Carousel Menu](#3-install-the-carousel-menu)
+  - [3. Install the Gallery Menu](#3-install-the-gallery-menu)
   - [Alternative: Install via hyprpm](#alternative-install-via-hyprpm)
 - [Configuration](#configuration)
   - [Classic Configuration (hyprland.conf)](#classic-configuration-hyprlandconf)
   - [Lua Configuration (hyprland.lua)](#lua-configuration-hyprlandlua)
   - [Options Reference](#options-reference)
 - [Dispatchers & Lua API](#dispatchers--lua-api)
-- [Interactive Carousel Controls](#interactive-carousel-controls)
+- [Interactive Gallery Controls](#interactive-gallery-controls)
 - [Backends](#backends)
 - [Verification & Diagnostics](#verification--diagnostics)
 - [Troubleshooting](#troubleshooting)
@@ -38,10 +38,11 @@
   - Runs in-process with Hyprland for zero-latency execution.
   - Crash-hardened boundary: every dispatcher and callback is strictly guarded to prevent exceptions from bubbling into the compositor.
   - Dual API: all dispatchers (`wallswitcher:*`) are duplicated as native Lua functions (`hl.plugin.wallswitcher.*`).
-- **Interactive Qt6 Carousel Menu**:
-  - GPU-accelerated Wayland carousel with mirror reflections and synced thumbnail filmstrip.
-  - Active wallpaper indicator: the currently active system wallpaper is highlighted with a vivid red outline.
-  - Comprehensive controls: browse via mouse wheel or arrow keys, jump via left-click, and confirm selection using right-click or Enter.
+- **Interactive Qt6 Gallery Menu**:
+  - Full-screen thumbnail grid showing dozens of wallpapers at once, with a live preview pane (name, group, position, resolution).
+  - Group rail: subfolders of the wallpaper folder become filter chips (`All` + one per group); the list stays flat, group-sorted.
+  - Active wallpaper indicator: the currently active system wallpaper carries a red `NOW` badge and glowing outline.
+  - Comprehensive controls: browse via arrow keys or mouse wheel, filter groups via `Tab` / `0-9` / click, confirm via double-click, right-click, or Enter.
 - **Backend Abstraction (`auto`)**:
   - Dynamically probes and routes calls to `swww` (with configurable transitions) or `hyprpaper`.
   - Non-blocking fork design with cached backend checks to prevent micro-stutter during rapid switching.
@@ -68,9 +69,11 @@ xHyprland-wpp/
 ├── scripts/
 │   └── wallmenu.sh           # Unified launcher script (QML -> wofi -> rofi)
 ├── carousel/                 # Qt6 QML modular carousel
-│   ├── carousel.qml          # Window, state machine & PathView deck
-│   ├── WallpaperCard.qml     # Card delegate with reflection & red active border
-│   ├── Filmstrip.qml         # Horizontal thumbnail strip
+│   ├── carousel.qml          # Window, gallery state machine & keyboard nav
+│   ├── GroupRail.qml         # Group filter chips (All + subfolders)
+│   ├── PhotoGrid.qml         # Uniform thumbnail grid (root IS the GridView)
+│   ├── PhotoCell.qml         # Thumbnail delegate (thumb + name + NOW badge)
+│   ├── PreviewPane.qml       # Large preview of the focused wallpaper + meta
 │   ├── Backdrop.qml          # Blurred live backdrop & particle vignette
 │   ├── HintBar.qml           # Bottom key hints
 │   └── WallUtils.js          # Pure path & string helper library
@@ -91,7 +94,7 @@ xHyprland-wpp/
 - Exactly **one** active still-image wallpaper daemon autostarted:
   - `swww-daemon` (recommended for smooth transitions), **OR**
   - `hyprpaper`
-- For the interactive carousel menu:
+- For the interactive gallery menu:
   - `qml6` (from `qt6-declarative`)
   - `script(1)` (from `util-linux`, required to provide a pty for QML output parsing)
 - Fonts (with automatic system fallbacks):
@@ -154,7 +157,7 @@ cp wallswitcher.so ~/.config/hypr/plugins/wallswitcher.so
 hyprctl plugin load ~/.config/hypr/plugins/wallswitcher.so
 ```
 
-### 3. Install the Carousel Menu
+### 3. Install the Gallery Menu
 
 The graphical menu files must reside side-by-side in `~/.config/hypr/scripts/`:
 
@@ -282,7 +285,7 @@ Every dispatcher is accessible via `hyprctl dispatch` (classic) and `hl.plugin.w
 | `wallswitcher:prev` | `hl.plugin.wallswitcher.prev()` | *none* | Switch to the previous wallpaper in alphabetical order. |
 | `wallswitcher:random` | `hl.plugin.wallswitcher.random()` | *none* | Switch to a random wallpaper from the collection. |
 | `wallswitcher:set` | `hl.plugin.wallswitcher.set(arg)` | `<path \| filename \| index>` | Apply a specific wallpaper by absolute path, filename, or 0-based index. |
-| `wallswitcher:menu` | `hl.plugin.wallswitcher.menu()` | *none* | Open the graphical carousel selector menu. |
+| `wallswitcher:menu` | `hl.plugin.wallswitcher.menu()` | *none* | Open the graphical gallery selector menu. |
 | `wallswitcher:current` | `hl.plugin.wallswitcher.current()` | *none* | Display a notification with the currently active wallpaper path. |
 | `wallswitcher:info` | `hl.plugin.wallswitcher.info()` | *none* | Display status notification (total count, active backend, current image). |
 
@@ -302,25 +305,28 @@ hyprctl eval 'hl.plugin.wallswitcher.menu()'
 
 ---
 
-## Interactive Carousel Controls
+## Interactive Gallery Controls
 
-When `wallswitcher:menu` opens, the carousel displays your collection with live GPU-rendered previews:
+When `wallswitcher:menu` opens, the gallery displays your collection as a thumbnail grid with a live preview pane:
 
 ### Mouse Navigation
-- **Scroll Wheel**: Scroll backwards and forwards through cards.
-- **Left Mouse Button (LMB)**: Click any side card or filmstrip thumbnail to immediately jump to it.
+- **Scroll Wheel**: Scroll the grid (over the backdrop: move selection).
+- **Left Mouse Button (LMB)**: Click a thumbnail or group chip to select / filter.
 - **Right Mouse Button (RMB)**: Confirm and apply the selected wallpaper (works identically to `Enter`).
-- **Double Click (LMB)**: Confirm and apply the clicked card.
+- **Double Click (LMB)**: Confirm and apply the clicked wallpaper.
 - **Click Outside (LMB)**: Cancel and dismiss the menu.
 
 ### Keyboard Navigation
-- **`←` / `→`**: Browse through wallpaper cards.
+- **`←` / `→` / `↑` / `↓`**: Browse the grid.
+- **`PgUp` / `PgDn`**: Jump one grid page.
 - **`Home` / `End`**: Jump directly to the first or last wallpaper.
+- **`Tab` / `Shift+Tab`**: Cycle through groups (subfolders).
+- **`0–9`**: Jump directly to a group (`0` = All).
 - **`Enter` / `Return`**: Confirm and apply the current selection.
-- **`Esc`**: Cancel and close the carousel.
+- **`Esc`**: Cancel and close the gallery.
 
 ### Visual Indicators
-- **Red Glowing Outline**: The wallpaper currently active in your system is permanently highlighted with a vibrant red outline (`#f87171` border with red glow), making it easy to identify even when browsing other cards.
+- **Red NOW Badge + Glow**: The wallpaper currently active in your system carries a red `NOW` badge with a glowing outline (`#f87171`), making it easy to identify even when browsing other groups.
 
 ---
 
@@ -366,7 +372,7 @@ hyprctl hyprpaper listactive 2>/dev/null || swww query 2>/dev/null
 |---|---|---|
 | `Version mismatch (headers != running hyprland)` | Plugin was compiled against different Hyprland headers than the running compositor. | Rebuild the plugin using the safe sequence: unload → `make` → copy → load. |
 | `menu script not found` | `wallmenu.sh` is not located at `~/.config/hypr/scripts/wallmenu.sh` or in `$PATH`. | Copy menu files to `~/.config/hypr/scripts/` and ensure execution permissions (`chmod +x`). |
-| Carousel opens but selection never applies | Qt6 output swallowed or missing `script(1)`. | Ensure `qt6-declarative` and `util-linux` are installed. Run `~/.config/hypr/scripts/wallmenu.sh` manually in a terminal to inspect output. |
+| Gallery opens but selection never applies | Qt6 output swallowed or missing `script(1)`. | Ensure `qt6-declarative` and `util-linux` are installed. Run `~/.config/hypr/scripts/wallmenu.sh` manually in a terminal to inspect output. |
 | `folder empty or not found` | The folder specified in `plugin:wallswitcher:folder` does not exist or contains no supported image formats. | Check folder path and verify it contains supported image files (`.jpg`, `.png`, `.webp`, etc.). |
 | `hyprctl dispatch wallswitcher:*` fails under Lua config | Hyprland Lua routes dispatchers through Lua evaluation. | Use `hl.plugin.wallswitcher.*` in Lua binds, or `hyprctl eval 'hl.plugin.wallswitcher.*()'` from terminal. |
 | Wrong backend is being used | Both `swww-daemon` and `hyprpaper` are running simultaneously. | Ensure only one backend daemon autostarts, or explicitly set `plugin:wallswitcher:backend = swww` / `hyprpaper`. |
@@ -386,8 +392,10 @@ rm -f ~/.config/hypr/plugins/wallswitcher.so
 rm -f ~/.config/hypr/scripts/wallmenu.sh \
       ~/.config/hypr/scripts/carousel.qml \
       ~/.config/hypr/scripts/Backdrop.qml \
-      ~/.config/hypr/scripts/Filmstrip.qml \
-      ~/.config/hypr/scripts/WallpaperCard.qml \
+      ~/.config/hypr/scripts/GroupRail.qml \
+      ~/.config/hypr/scripts/PhotoGrid.qml \
+      ~/.config/hypr/scripts/PhotoCell.qml \
+      ~/.config/hypr/scripts/PreviewPane.qml \
       ~/.config/hypr/scripts/HintBar.qml \
       ~/.config/hypr/scripts/WallUtils.js \
       ~/.config/hypr/scripts/wofi-wall.css

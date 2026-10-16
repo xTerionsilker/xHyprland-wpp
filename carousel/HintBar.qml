@@ -16,7 +16,7 @@ Row {
     opacity: hintRoot.enterBg
 
     Repeater {
-        model: [["← →", "browse"], ["Enter", "apply"], ["Esc", "cancel"]]
+        model: [["← → ↑ ↓", "browse"], ["Tab / 0–9", "groups"], ["Enter", "apply"], ["Esc", "cancel"]]
         delegate: Row {
             spacing: 7
             Rectangle {

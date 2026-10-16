@@ -164,7 +164,25 @@ if [[ -n "$CAROUSEL" && -n "$QMLBIN" ]] && command -v script >/dev/null 2>&1; th
     js_array ${WALLPAPERS[@]+"${WALLPAPERS[@]}"}
     printf ';\nvar current = '
     js_string "$cur"
-    printf ';\n'
+    printf ';\nvar folder = '
+    js_string "$WALL_DIR"
+    printf ';\nvar items = ['
+    first_item=1
+    for f in ${WALLPAPERS[@]+"${WALLPAPERS[@]}"}; do
+      rel="${f#$WALL_DIR/}"
+      if [[ "$rel" == */* ]]; then
+        grp="${rel%/*}"
+      else
+        grp=""
+      fi
+      (( first_item )) && first_item=0 || printf ', '
+      printf '{path: '
+      js_string "$f"
+      printf ', group: '
+      js_string "$grp"
+      printf '}'
+    done
+    printf '];\n'
   } > "$data_file"
   # qml6 swallows console.log in a pipe — run under a pty via script(1),
   # lines look like "qml: SELECT:/path".

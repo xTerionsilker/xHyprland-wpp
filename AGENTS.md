@@ -56,13 +56,16 @@ If unload fails because the plugin is not loaded, continue with rebuild + load.
   the compositor (see rules below).
 - `scripts/wallmenu.sh` — the single unified menu. Tries QML carousel first,
   falls back to wofi grid, then rofi. Parses `SELECT:` lines from stdout.
-- `carousel/carousel.qml` — state machine (model, PathView,
-  smoke wiring). Presentational pieces live next to it, one component per file:
-  `Backdrop` / `Filmstrip` / `WallpaperCard` / `HintBar`
-  (state in via props, events out via signals) + `WallUtils.js`
+- `carousel/carousel.qml` — gallery state machine (allItems/groupList/
+  visibleItems, keyboard nav, smoke wiring). Presentational pieces live
+  next to it, one component per file: `Backdrop` / `GroupRail` /
+  `PhotoGrid` (root IS the GridView) / `PhotoCell` / `PreviewPane` /
+  `HintBar` (state in via props, events out via signals) + `WallUtils.js`
   (pure helpers, `.pragma library`). Install requires ALL of them side by side —
-  sibling imports resolve relative to `carousel.qml`, `wallmenu.sh` needs no change.
-  Data via `carousel-data.js` (`var files = [...]`), rewritten by the script each launch.
+  sibling imports resolve relative to `carousel.qml`.
+  Data via `carousel-data.js` (`var files` legacy + `var current` +
+  `var folder` + `var items = [{path, group}, ...]`, group-sorted),
+  rewritten by the script each launch.
 - `styles/wofi-wall.css` — theme for the wofi fallback only.
 
 ## Gotchas (all verified the hard way)
@@ -79,8 +82,10 @@ If unload fails because the plugin is not loaded, continue with rebuild + load.
 - **`qml` is Qt5 (5.15), `qml6` is Qt6.** The QML uses unversioned imports — run only with `qml6`.
 - **`qml6` swallows `console.log` when stdout is a pipe.** The script runs it under a pty
   (`script -qec ...`) and parses lines looking like `qml: SELECT:/path`.
-- **`PathView` has no `highlightMoveVelocity`** (ListView-only). Scroll speed is
-  `highlightMoveDuration` only (currently 180ms).
+- **Grid keyboard nav is manual.** `GridView` arrow/page keys are handled via
+  `Keys.onPressed` on the grid (moveCurrentIndex*, page step from cell size).
+  `Tab` cycles groups, `0–9` jumps to a group. After a rail click or filter
+  rebuild, set `grid.focus = true` or keys go nowhere.
 - **wofi image format** is `img:<path>:text:<label>`; empty label renders image-only.
   Image size via `--define=image_size=N` (default 32). Disable its cache with
   `--cache-file /dev/null` for stable order.

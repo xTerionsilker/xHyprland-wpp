@@ -37,3 +37,9 @@ function extLower(p) {
 function pad2(n) {
     return (n < 10 ? "0" : "") + n;
 }
+
+function groupLabel(g) {
+    if (!g)
+        return "root";
+    return g;
+}
