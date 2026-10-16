@@ -20,7 +20,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: "#0a0014"
+        color: "#0a0000"
     }
 
     // Current wallpaper, blurred + darkened, slow Ken Burns drift.
@@ -61,7 +61,7 @@ Item {
         opacity: backdropRoot.enterBg
     }
 
-    // Purple orbs: soft drifting discs over the blur, kept faint.
+    // Red orbs: soft drifting discs over the blur, kept faint.
     Item {
         id: orbLayer
         anchors.fill: parent
@@ -76,7 +76,7 @@ Item {
                 width: 560
                 height: 560
                 radius: 280
-                color: "#4c1d95"
+                color: "#7f1d1d"
                 opacity: 0.22
             }
             Rectangle {
@@ -84,7 +84,7 @@ Item {
                 width: 380
                 height: 380
                 radius: 190
-                color: "#7e22ce"
+                color: "#b91c1c"
                 opacity: 0.15
             }
             Rectangle {
@@ -92,7 +92,7 @@ Item {
                 width: 210
                 height: 210
                 radius: 105
-                color: "#c084fc"
+                color: "#f87171"
                 opacity: 0.12
             }
             SequentialAnimation on x {
@@ -121,7 +121,7 @@ Item {
                 width: 620
                 height: 620
                 radius: 310
-                color: "#1e0a33"
+                color: "#1a0505"
                 opacity: 0.24
             }
             Rectangle {
@@ -129,7 +129,7 @@ Item {
                 width: 420
                 height: 420
                 radius: 210
-                color: "#4c1d95"
+                color: "#7f1d1d"
                 opacity: 0.15
             }
             Rectangle {
@@ -137,7 +137,7 @@ Item {
                 width: 230
                 height: 230
                 radius: 115
-                color: "#a855f7"
+                color: "#ef4444"
                 opacity: 0.11
             }
             SequentialAnimation on x {
@@ -206,13 +206,13 @@ Item {
         opacity: backdropRoot.enterBg
         property int gap: 30
         property int len: 30
-        property color mark: "#8ce9d5ff"
+        property color mark: "#eefecaca"
         Rectangle {
             anchors.fill: parent
             anchors.margins: 16
             color: "transparent"
             border.width: 1
-            border.color: "#33c084fc"
+            border.color: "#33ef4444"
             radius: 14
         }
         Rectangle {

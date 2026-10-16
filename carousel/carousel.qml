@@ -22,18 +22,18 @@ Window {
     visible: true
     visibility: Window.FullScreen
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
-    color: "#0a0014"
+    color: "#0a0000"
     title: "wallswitcher"
 
     property int cardW: Math.min(560, Math.round(width * 0.52))
     property int cardH: Math.round(cardW * 0.625)
     property string currentFile: (typeof WallData.current === "string") ? WallData.current : ""
 
-    // Accent palette: black & purple Hyprland theme
-    // (lavender → purple → deep purple).
-    property color accentA: "#d8b4fe"
-    property color accentB: "#a855f7"
-    property color accentC: "#4c1d95"
+    // Accent palette: black & red theme
+    // (misty rose → red → deep blood red).
+    property color accentA: "#fecaca"
+    property color accentB: "#ef4444"
+    property color accentC: "#7f1d1d"
 
     // Entrance animation clock: 0 → grows by 0.016 every 16ms
     property real enterClock: 0

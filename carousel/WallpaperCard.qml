@@ -15,9 +15,9 @@ Item {
     property int viewCurrent: 0
     property int viewCount: 0
     property bool isCurrentWallpaper: false
-    property color accentA: "#d8b4fe"
-    property color accentB: "#a855f7"
-    property color accentC: "#4c1d95"
+    property color accentA: "#fecaca"
+    property color accentB: "#ef4444"
+    property color accentC: "#7f1d1d"
 
     signal cardClicked(int idx)
     signal cardDoubleClicked(int idx)
@@ -46,7 +46,7 @@ Item {
         color: "#000000"
         opacity: (PathView.isCurrentItem || cardRoot.isCurrentWallpaper) ? 0.6 : 0.4
     }
-    // Purple outline on the current wallpaper card.
+    // Red outline on the current wallpaper card.
     Rectangle {
         anchors.fill: parent
         anchors.margins: -3
@@ -54,9 +54,9 @@ Item {
         visible: cardRoot.isCurrentWallpaper
         color: "transparent"
         border.width: 3
-        border.color: "#c084fc"
+        border.color: "#f87171"
     }
-    // Soft outer purple glow on the current wallpaper card.
+    // Soft outer red glow on the current wallpaper card.
     Rectangle {
         anchors.fill: parent
         anchors.margins: -7
@@ -64,12 +64,12 @@ Item {
         visible: cardRoot.isCurrentWallpaper
         color: "transparent"
         border.width: 2
-        border.color: "#66a855f7"
+        border.color: "#66ef4444"
     }
     Rectangle {
         anchors.fill: parent
         radius: 14
-        color: "#140a1e"
+        color: "#140606"
         border.width: cardRoot.isCurrentWallpaper ? 0 : 1
         border.color: "#1fffffff"
         // Empty placeholder card.
@@ -80,7 +80,7 @@ Item {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: "EMPTY"
-                color: "#e9d5ff"
+                color: "#fecaca"
                 opacity: 0.8
                 font.family: "MesloLGLDZ Nerd Font Mono"
                 font.pixelSize: 26
@@ -90,7 +90,7 @@ Item {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: "no wallpapers in folder"
-                color: "#a78bfa"
+                color: "#f87171"
                 font.family: "MesloLGLDZ Nerd Font Mono"
                 font.pixelSize: 12
             }
@@ -149,11 +149,11 @@ Item {
             gradient: Gradient {
                 GradientStop {
                     position: 0.0
-                    color: "#660a0014"
+                    color: "#660a0000"
                 }
                 GradientStop {
                     position: 1.0
-                    color: "#ff0a0014"
+                    color: "#ff0a0000"
                 }
             }
         }

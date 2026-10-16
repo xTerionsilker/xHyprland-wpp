@@ -40,7 +40,7 @@
   - Dual API: all dispatchers (`wallswitcher:*`) are duplicated as native Lua functions (`hl.plugin.wallswitcher.*`).
 - **Interactive Qt6 Carousel Menu**:
   - GPU-accelerated Wayland carousel with mirror reflections and synced thumbnail filmstrip.
-  - Active wallpaper indicator: the currently active system wallpaper is highlighted with a vivid purple outline.
+  - Active wallpaper indicator: the currently active system wallpaper is highlighted with a vivid red outline.
   - Comprehensive controls: browse via mouse wheel or arrow keys, jump via left-click, and confirm selection using right-click or Enter.
 - **Backend Abstraction (`auto`)**:
   - Dynamically probes and routes calls to `swww` (with configurable transitions) or `hyprpaper`.
@@ -69,7 +69,7 @@ xHyprland-wpp/
 │   └── wallmenu.sh           # Unified launcher script (QML -> wofi -> rofi)
 ├── carousel/                 # Qt6 QML modular carousel
 │   ├── carousel.qml          # Window, state machine & PathView deck
-│   ├── WallpaperCard.qml     # Card delegate with reflection & purple active border
+│   ├── WallpaperCard.qml     # Card delegate with reflection & red active border
 │   ├── Filmstrip.qml         # Horizontal thumbnail strip
 │   ├── Backdrop.qml          # Blurred live backdrop & particle vignette
 │   ├── HintBar.qml           # Bottom key hints
@@ -320,7 +320,7 @@ When `wallswitcher:menu` opens, the carousel displays your collection with live 
 - **`Esc`**: Cancel and close the carousel.
 
 ### Visual Indicators
-- **Purple Glowing Outline**: The wallpaper currently active in your system is permanently highlighted with a vibrant purple outline (`#c084fc` border with purple glow), making it easy to identify even when browsing other cards.
+- **Red Glowing Outline**: The wallpaper currently active in your system is permanently highlighted with a vibrant red outline (`#f87171` border with red glow), making it easy to identify even when browsing other cards.
 
 ---
 

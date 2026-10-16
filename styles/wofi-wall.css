@@ -1,6 +1,6 @@
-/* xHyprland-wpp — noir index grid for wofi.
+/* xHyprland-wpp — red-black index grid for wofi.
  * Used by wallmenu.sh via `wofi --style ...`. Matches the QML carousel:
- * flat #101010 surface, rounding 14, 2px pale border, white selection.
+ * flat #0d0000 surface, rounding 14, 2px red border, red selection.
  * Entry text is empty (previews only), so #text is just collapsed. */
 
 * {
@@ -8,9 +8,9 @@
 }
 
 window {
-    background-color: rgba(16, 16, 16, 0.97);
+    background-color: rgba(13, 0, 0, 0.97);
     border-radius: 14px;
-    border: 2px solid rgba(255, 255, 255, 0.22);
+    border: 2px solid rgba(239, 68, 68, 0.45);
     box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
 }
 
@@ -19,10 +19,10 @@ window {
 }
 
 #input {
-    background-color: rgba(255, 255, 255, 0.05);
+    background-color: rgba(239, 68, 68, 0.08);
     border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    color: #f2f2f2;
+    border: 1px solid rgba(239, 68, 68, 0.25);
+    color: #fecaca;
     margin-bottom: 12px;
     padding: 6px 12px;
 }
@@ -38,16 +38,16 @@ window {
 }
 
 #entry {
-    background-color: rgba(255, 255, 255, 0.04);
+    background-color: rgba(239, 68, 68, 0.06);
     border-radius: 10px;
     padding: 8px;
     margin: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(239, 68, 68, 0.18);
 }
 
 #entry:selected {
-    background-color: #f2f2f2;
-    border: 1px solid #ffffff;
+    background-color: #b91c1c;
+    border: 1px solid #fecaca;
     outline: none;
 }
 
