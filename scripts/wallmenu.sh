@@ -11,6 +11,10 @@ set -euo pipefail
 WALL_DIR="${WALL_DIR:-$HOME/Pictures/Wallpapers}"
 # Expand ~ manually in case WALL_DIR="~/..."
 WALL_DIR="${WALL_DIR/#\~/$HOME}"
+# Drop trailing slash (except root) so group keys compute correctly.
+if [[ "$WALL_DIR" != "/" ]]; then
+  WALL_DIR="${WALL_DIR%/}"
+fi
 WALL_RECURSIVE="${WALL_RECURSIVE:-0}"
 COLS="${WALL_COLS:-3}"
 IMG_SIZE="${WALL_IMG_SIZE:-192}"
@@ -22,11 +26,24 @@ if [[ ! -d "$WALL_DIR" ]]; then
 fi
 
 # Supported still photo formats (honors recursive scanning if configured).
+# Group sort: one flat list (no separators) ordered by subfolder name,
+# then filename. Root-level files come first. Field separator is \x1f
+# (filenames containing a newline stay unsupported, as before).
 depth_args=()
 if [[ "$WALL_RECURSIVE" != "1" && "$WALL_RECURSIVE" != "true" ]]; then
   depth_args=(-maxdepth 1)
 fi
-mapfile -t WALLPAPERS < <(find -L "$WALL_DIR" "${depth_args[@]}" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.bmp' -o -iname '*.tiff' -o -iname '*.tif' -o -iname '*.jxl' -o -iname '*.avif' \) | LC_COLLATE=C sort)
+mapfile -t WALLPAPERS < <(find -L "$WALL_DIR" "${depth_args[@]}" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.bmp' -o -iname '*.tiff' -o -iname '*.tif' -o -iname '*.jxl' -o -iname '*.avif' \) -print0 \
+  | while IFS= read -r -d '' f; do
+      rel="${f#$WALL_DIR/}"
+      if [[ "$rel" == */* ]]; then
+        printf '%s\x1f%s\x1f%s\n' "${rel%/*}" "${rel##*/}" "$f"
+      else
+        printf '\x1f%s\x1f%s\n' "$rel" "$f"
+      fi
+    done \
+  | LC_COLLATE=C sort -t $'\x1f' -k1,1 -k2,2 \
+  | cut -d $'\x1f' -f3-)
 
 if [[ ${#WALLPAPERS[@]} -eq 0 ]]; then
   notify-send "wallswitcher" "No wallpapers in $WALL_DIR" 2>/dev/null || true
