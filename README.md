@@ -4,11 +4,11 @@
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-00599C?style=for-the-badge&logo=c%2B%2B&logoColor=white)](https://isocpp.org/)
 [![Qt6](https://img.shields.io/badge/Qt-6.x-41CD52?style=for-the-badge&logo=qt&logoColor=white)](https://qt.io/)
 [![Wayland](https://img.shields.io/badge/Wayland-Native-FF6F00?style=for-the-badge&logo=wayland&logoColor=white)](https://wayland.freedesktop.org/)
-[![Version](https://img.shields.io/badge/version-2.0.0-b91c1c?style=for-the-badge&logo=github&logoColor=white)](https://github.com/xTerionsilker/xHyprland-wpp)
+[![Version](https://img.shields.io/badge/version-2.0.1-b91c1c?style=for-the-badge&logo=github&logoColor=white)](https://github.com/xTerionsilker/xHyprland-wpp)
 
 **xHyprland-wpp** (*wallpaper plugin*) is a native C++23 Hyprland plugin (`wallswitcher`) paired with a Qt6 Wayland gallery menu (thumbnail grid + group rail + preview pane). It switches and manages desktop wallpapers across all connected monitors with zero-exception crash safety, backend abstraction for `swww` and `hyprpaper`, and support for both classic `hyprland.conf` and modern `hyprland.lua` configurations.
 
-Current version is **2.0.0**. The whole UI follows a red-black theme: the QML gallery, the `wofi` grid and the `rofi` grid all share the same `#0d0000` surface with `#ef4444` accents.
+Current version is **2.0.1**. The whole UI follows a red-black theme: the QML gallery, the `wofi` grid and the `rofi` grid all share the same `#0d0000` surface with `#ef4444` accents.
 
 ---
 
@@ -46,7 +46,8 @@ Current version is **2.0.0**. The whole UI follows a red-black theme: the QML ga
   - Full-screen thumbnail grid showing dozens of wallpapers at once, with a live preview pane (name, group, position, resolution).
   - Group rail: subfolders of the wallpaper folder become filter chips (`All` + one per group); the list stays flat, group-sorted.
   - Active wallpaper indicator: the currently active system wallpaper carries a red `NOW` badge and glowing outline.
-  - Comprehensive controls: browse via arrow keys or mouse wheel, filter groups via `Tab` / `0-9` / click, confirm via double-click, right-click, or Enter.
+  - Mouse handling: wheel/drag scroll the list (no wallpaper browsing), click selects, double click applies, right-click is inert.
+  - Keyboard-first navigation: arrows browse the grid, `Tab` / `0-9` filter groups, `Enter` applies, `Esc` cancels.
 - **Backend Abstraction (`auto`)**:
   - Dynamically probes and routes calls to `swww` (with configurable transitions) or `hyprpaper`.
   - Non-blocking fork design with cached backend checks to prevent micro-stutter during rapid switching.
@@ -75,7 +76,7 @@ xHyprland-wpp/
 │   ├── exec.cpp              # Detached shell runner + notifications
 │   ├── util.cpp              # String/path/shell helpers (expandUser, isPhoto, …)
 │   ├── globals.cpp           # Shared plugin/config handles
-│   └── version.hpp           # WALLSWITCHER_VERSION (current: 2.0.0)
+│   └── version.hpp           # WALLSWITCHER_VERSION (current: 2.0.1)
 ├── scripts/
 │   └── wallmenu.sh           # Unified launcher script (QML -> wofi -> rofi)
 ├── carousel/                 # Qt6 QML modular gallery
@@ -320,10 +321,11 @@ hyprctl eval 'hl.plugin.wallswitcher.menu()'
 When `wallswitcher:menu` opens, the gallery displays your collection as a thumbnail grid with a live preview pane:
 
 ### Mouse Navigation
-- **Scroll Wheel**: Scroll the grid (over the backdrop: move selection).
+The right button is deliberately inert — mouse input is left button and wheel only.
+- **Scroll Wheel / Drag**: Scroll the wallpaper list. It never changes the wallpaper; the focused cell only moves via `currentIndex` (arrow keys, click, or group jump).
 - **Left Mouse Button (LMB)**: Click a thumbnail or group chip to select / filter.
-- **Right Mouse Button (RMB)**: Confirm and apply the selected wallpaper (works identically to `Enter`).
-- **Double Click (LMB)**: Confirm and apply the clicked wallpaper.
+- **Double Click (LMB)**: Apply the clicked wallpaper.
+- **Double Click (LMB) on the preview pane**: Apply the focused wallpaper.
 - **Click Outside (LMB)**: Cancel and dismiss the menu.
 
 ### Keyboard Navigation

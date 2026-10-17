@@ -3,7 +3,7 @@ import "WallUtils.js" as WallUtils
 
 // xHyprland-wpp — preview pane: large live preview of the focused
 // wallpaper plus its meta (name, group, position, resolution).
-// Passive except double-click / right-click, which apply via confirmed().
+// Passive except double left click, which applies via confirmed().
 Item {
     id: paneRoot
 
@@ -77,11 +77,7 @@ Item {
         }
         MouseArea {
             anchors.fill: parent
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onClicked: (mouse) => {
-                if (mouse.button === Qt.RightButton)
-                    paneRoot.confirmed();
-            }
+            acceptedButtons: Qt.LeftButton
             onDoubleClicked: paneRoot.confirmed()
         }
     }

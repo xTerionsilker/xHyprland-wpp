@@ -3,7 +3,7 @@ import QtQuick.Effects
 
 // xHyprland-wpp — live backdrop: blurred current wallpaper + faint
 // drifting grays + vignette, framed by viewfinder corners. Emits cancelled()
-// on click, stepped(delta) on wheel (delta +1 = next, -1 = prev).
+// on left click. No wheel, no right-click: navigation is keyboard/LKM only.
 Item {
     id: backdropRoot
 
@@ -13,8 +13,6 @@ Item {
     property int rootH: 1080
 
     signal cancelled()
-    signal confirmed()
-    signal stepped(int delta)
 
     property string displayFile: currentFile
 
@@ -272,20 +270,10 @@ Item {
             color: frame.mark
         }
     }
+    // Click outside the gallery = cancel. Wheel is intentionally dead here.
     MouseArea {
         anchors.fill: parent
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onClicked: (mouse) => {
-            if (mouse.button === Qt.RightButton) {
-                backdropRoot.confirmed();
-            } else {
-                backdropRoot.cancelled();
-            }
-        }
-        onWheel: function (wheel) {
-            if (wheel.angleDelta.y === 0)
-                return;
-            backdropRoot.stepped(wheel.angleDelta.y > 0 ? -1 : 1);
-        }
+        acceptedButtons: Qt.LeftButton
+        onClicked: backdropRoot.cancelled()
     }
 }

@@ -82,6 +82,10 @@ If unload fails because the plugin is not loaded, continue with rebuild + load.
 - **`qml` is Qt5 (5.15), `qml6` is Qt6.** The QML uses unversioned imports — run only with `qml6`.
 - **`qml6` swallows `console.log` when stdout is a pipe.** The script runs it under a pty
   (`script -qec ...`) and parses lines looking like `qml: SELECT:/path`.
+- **Mouse: no right button, wheel only scrolls.** RMB is removed everywhere (cells, preview,
+  backdrop); cells apply on double click only. Wheel/drag DO scroll the grid (default
+  Flickable) but must never browse wallpapers — the backdrop `stepped` signal is gone, so
+  nothing maps wheel to wallpaper switching. Don't "fix" the grid with `interactive: false`.
 - **Grid keyboard nav is manual.** `GridView` arrow/page keys are handled via
   `Keys.onPressed` on the grid (moveCurrentIndex*, page step from cell size).
   `Tab` cycles groups, `0–9` jumps to a group. After a rail click or filter

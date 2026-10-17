@@ -13,7 +13,7 @@ import "WallUtils.js" as WallUtils
 // Screenshot: qml carousel.qml -- --shot /tmp/shot.png (waits out the entrance, grabs, quits)
 //
 // Layout (one component per file, same directory):
-//   Backdrop.qml    — blurred wallpaper + orbs + vignette + click/wheel
+//   Backdrop.qml    — blurred wallpaper + orbs + vignette (LMB outside = cancel)
 //   GroupRail.qml   — horizontal group filter chips (All + subfolders)
 //   PhotoGrid.qml   — uniform thumbnail grid (the root IS the GridView)
 //   PhotoCell.qml   — single thumbnail delegate (thumb + name + NOW badge)
@@ -235,13 +235,6 @@ Window {
             rootW: root.width
             rootH: root.height
             onCancelled: root.cancel()
-            onConfirmed: root.confirm(grid.currentIndex)
-            onStepped: function (delta) {
-                if (delta > 0)
-                    grid.moveCurrentIndexRight();
-                else
-                    grid.moveCurrentIndexLeft();
-            }
         }
 
         Item {

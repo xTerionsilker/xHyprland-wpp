@@ -3,8 +3,8 @@ import "WallUtils.js" as WallUtils
 
 // xHyprland-wpp — one gallery thumbnail cell (GridView delegate).
 // filePath arrives as a delegate context role via modelData; focus state
-// comes from the GridView.isCurrentItem attached property. Click selects,
-// double-click / right-click applies.
+// comes from the GridView.isCurrentItem attached property. Left click
+// selects, double left click applies. No wheel, no right-click.
 Item {
     id: cellRoot
 
@@ -86,13 +86,8 @@ Item {
         }
         MouseArea {
             anchors.fill: parent
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onClicked: (mouse) => {
-                if (mouse.button === Qt.RightButton)
-                    cellRoot.confirmed(index);
-                else
-                    cellRoot.clicked(index);
-            }
+            acceptedButtons: Qt.LeftButton
+            onClicked: cellRoot.clicked(index)
             onDoubleClicked: cellRoot.confirmed(index)
         }
     }
