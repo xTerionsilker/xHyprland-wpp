@@ -38,6 +38,8 @@ Current version is **2.0.1**. The whole UI follows a red-black theme: the QML ga
 
 ## Features
 
+↑ [Table of Contents](#table-of-contents)
+
 - **Native Hyprland Plugin (`wallswitcher.so`)**:
   - Runs in-process with Hyprland for zero-latency execution.
   - Crash-hardened boundary: every dispatcher and callback is strictly guarded to prevent exceptions from bubbling into the compositor.
@@ -62,6 +64,8 @@ Current version is **2.0.1**. The whole UI follows a red-black theme: the QML ga
 ---
 
 ## Architecture & Menu Hierarchy
+
+↑ [Table of Contents](#table-of-contents)
 
 ```text
 xHyprland-wpp/
@@ -96,12 +100,20 @@ xHyprland-wpp/
 
 ## Requirements
 
+↑ [Table of Contents](#table-of-contents)
+
 ### Build Dependencies
+
+↑ [Table of Contents](#table-of-contents)
+
 - **Hyprland** with development headers installed (`/usr/include/hyprland`).
 - Modern C++ compiler with **C++23** support (`g++ >= 13` or `clang++ >= 16`).
 - `make` and `pkg-config`.
 
 ### Runtime Dependencies
+
+↑ [Table of Contents](#table-of-contents)
+
 - Exactly **one** active still-image wallpaper daemon autostarted:
   - `swww-daemon` (recommended for smooth transitions), **OR**
   - `hyprpaper`
@@ -114,6 +126,8 @@ xHyprland-wpp/
 - *(Optional fallback menus)*: `wofi` or `rofi`
 
 ### Package Manager Installation Examples
+
+↑ [Table of Contents](#table-of-contents)
 
 **Arch Linux / Manjaro:**
 ```bash
@@ -133,10 +147,14 @@ sudo dnf install hyprland-devel gcc-c++ make pkgconf-pkg-config qt6-qtdeclarativ
 
 ## Installation & Build
 
+↑ [Table of Contents](#table-of-contents)
+
 > ⚠️ **Hard Safety Rule — Never Overwrite the Loaded `.so`**
 > Overwriting or rebuilding `wallswitcher.so` in-place while it is loaded by Hyprland replaces an active file handle and can crash the compositor. Always unload the plugin first before copying a new build.
 
 ### 1. Compile the Plugin
+
+↑ [Table of Contents](#table-of-contents)
 
 Clone the repository and build the shared library in the project directory:
 
@@ -149,6 +167,8 @@ make
 This compiles `./wallswitcher.so` in the current working directory.
 
 ### 2. Deploy the Plugin (.so)
+
+↑ [Table of Contents](#table-of-contents)
 
 Create the Hyprland plugins directory, copy the shared object, and load it into your running session:
 
@@ -169,6 +189,8 @@ hyprctl plugin load ~/.config/hypr/plugins/wallswitcher.so
 ```
 
 ### 3. Install the Gallery Menu
+
+↑ [Table of Contents](#table-of-contents)
 
 The graphical menu files must reside side-by-side in `~/.config/hypr/scripts/`:
 
@@ -192,6 +214,8 @@ The plugin discovers the menu in the following search order:
 
 ### Alternative: Install via hyprpm
 
+↑ [Table of Contents](#table-of-contents)
+
 ```bash
 hyprpm add https://github.com/xTerionsilker/xHyprland-wpp
 hyprpm enable wallswitcher
@@ -203,7 +227,11 @@ hyprpm enable wallswitcher
 
 ## Configuration
 
+↑ [Table of Contents](#table-of-contents)
+
 ### Classic Configuration (`hyprland.conf`)
+
+↑ [Table of Contents](#table-of-contents)
 
 Add the following to your `~/.config/hypr/hyprland.conf`:
 
@@ -237,6 +265,8 @@ bind = SUPER, R, wallswitcher:random
 ```
 
 ### Lua Configuration (`hyprland.lua`)
+
+↑ [Table of Contents](#table-of-contents)
 
 > 💡 **Important for Lua configurations**:
 > `hl.plugin.load(...)` must be called at the very top of `hyprland.lua` before any `hl.config` table using its keys. Dispatchers are invoked using the native Lua API (`hl.plugin.wallswitcher.*`).
@@ -272,6 +302,8 @@ hl.bind("SUPER", "R", function() hl.plugin.wallswitcher.random() end)
 
 ## Options Reference
 
+↑ [Table of Contents](#table-of-contents)
+
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `plugin:wallswitcher:folder` | string | `~/Pictures/Wallpapers` | Absolute or `~`-relative path to the wallpaper directory. |
@@ -288,6 +320,8 @@ hl.bind("SUPER", "R", function() hl.plugin.wallswitcher.random() end)
 
 ## Dispatchers & Lua API
 
+↑ [Table of Contents](#table-of-contents)
+
 Every dispatcher is accessible via `hyprctl dispatch` (classic) and `hl.plugin.wallswitcher` (Lua):
 
 | Dispatcher | Lua Function | Parameters | Description |
@@ -301,6 +335,8 @@ Every dispatcher is accessible via `hyprctl dispatch` (classic) and `hl.plugin.w
 | `wallswitcher:info` | `hl.plugin.wallswitcher.info()` | *none* | Display status notification (total count, active backend, current image). |
 
 ### CLI / Terminal Usage
+
+↑ [Table of Contents](#table-of-contents)
 
 ```bash
 # Classic hyprctl dispatch:
@@ -318,9 +354,14 @@ hyprctl eval 'hl.plugin.wallswitcher.menu()'
 
 ## Interactive Gallery Controls
 
+↑ [Table of Contents](#table-of-contents)
+
 When `wallswitcher:menu` opens, the gallery displays your collection as a thumbnail grid with a live preview pane:
 
 ### Mouse Navigation
+
+↑ [Table of Contents](#table-of-contents)
+
 The right button is deliberately inert — mouse input is left button and wheel only.
 - **Scroll Wheel / Drag**: Scroll the wallpaper list. It never changes the wallpaper; the focused cell only moves via `currentIndex` (arrow keys, click, or group jump).
 - **Left Mouse Button (LMB)**: Click a thumbnail or group chip to select / filter.
@@ -329,6 +370,9 @@ The right button is deliberately inert — mouse input is left button and wheel 
 - **Click Outside (LMB)**: Cancel and dismiss the menu.
 
 ### Keyboard Navigation
+
+↑ [Table of Contents](#table-of-contents)
+
 - **`←` / `→` / `↑` / `↓`**: Browse the grid.
 - **`PgUp` / `PgDn`**: Jump one grid page.
 - **`Home` / `End`**: Jump directly to the first or last wallpaper.
@@ -338,9 +382,15 @@ The right button is deliberately inert — mouse input is left button and wheel 
 - **`Esc`**: Cancel and close the gallery.
 
 ### Visual Indicators
+
+↑ [Table of Contents](#table-of-contents)
+
 - **Red NOW Badge + Glow**: The wallpaper currently active in your system carries a red `NOW` badge with a glowing outline (`#f87171`), making it easy to identify even when browsing other groups.
 
 ### Wallpaper Groups
+
+↑ [Table of Contents](#table-of-contents)
+
 Subfolders of the wallpaper folder become groups (`mono`, `purple`, `red`, …):
 - Requires `plugin:wallswitcher:recursive = true` (or `= 1`).
 - The collection stays one flat list — no separators — sorted by subfolder name, then filename. Root-level files come first.
@@ -352,12 +402,20 @@ Subfolders of the wallpaper folder become groups (`mono`, `purple`, `red`, …):
 
 ## Backends
 
+↑ [Table of Contents](#table-of-contents)
+
 ### Automatic Detection (`auto`)
+
+↑ [Table of Contents](#table-of-contents)
+
 When `plugin:wallswitcher:backend` is set to `auto`, the plugin periodically probes `swww query` with a 2-second timeout and caches the result for 10 seconds.
 - If `swww-daemon` is responsive, transitions and updates route via `swww img`.
 - If `swww` is not responding or not installed, the plugin falls back to `hyprpaper` IPC (`hyprctl hyprpaper preload` and `wallpaper`).
 
 ### Persistence
+
+↑ [Table of Contents](#table-of-contents)
+
 The currently active wallpaper path is cached in `~/.cache/xHyprland-wpp/current.txt`. You can inspect this file or query it from your own status bars and scripts:
 
 ```bash
@@ -367,6 +425,8 @@ cat ~/.cache/xHyprland-wpp/current.txt
 ---
 
 ## Verification & Diagnostics
+
+↑ [Table of Contents](#table-of-contents)
 
 Verify that your plugin and environment are running properly:
 
@@ -390,6 +450,8 @@ hyprctl hyprpaper listactive 2>/dev/null || swww query 2>/dev/null
 
 ## Troubleshooting
 
+↑ [Table of Contents](#table-of-contents)
+
 | Symptom | Cause | Solution |
 |---|---|---|
 | `Version mismatch (headers != running hyprland)` | Plugin was compiled against different Hyprland headers than the running compositor. | Rebuild the plugin using the safe sequence: unload → `make` → copy → load. |
@@ -402,6 +464,8 @@ hyprctl hyprpaper listactive 2>/dev/null || swww query 2>/dev/null
 ---
 
 ## Uninstallation
+
+↑ [Table of Contents](#table-of-contents)
 
 To cleanly remove `xHyprland-wpp` from your system:
 
@@ -431,5 +495,7 @@ Finally, remove any `plugin:wallswitcher:*` configuration lines and keybindings 
 ---
 
 ## License
+
+↑ [Table of Contents](#table-of-contents)
 
 Distributed under the MIT License. See `LICENSE` for more information.
