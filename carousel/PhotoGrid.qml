@@ -12,6 +12,12 @@ GridView {
 
     property var isCurrentFn: null
 
+    // Wheel scrolling speed: one mouse notch (~120 angle units) moves this
+    // many pixels; touchpads send pixelDelta instead and are scaled by
+    // wheelPixelScale. Defaults are much faster than Flickable's own step.
+    property int wheelStepPx: 400
+    property real wheelPixelScale: 3.0
+
     signal cellClicked(int idx)
     signal cellConfirmed(int idx)
 
@@ -20,8 +26,23 @@ GridView {
     cellWidth: 248
     cellHeight: 200
     cacheBuffer: 800
-    // Wheel and drag scroll the list (default Flickable behaviour). They do
-    // NOT browse wallpapers: only the focused cell changes via currentIndex.
+    // Drag still flicks natively. Wheel events are handled explicitly below
+    // so a single notch scrolls further; they do NOT browse wallpapers:
+    // only the focused cell changes via currentIndex.
+    WheelHandler {
+        target: null
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: (event) => {
+            var maxY = Math.max(0, gridRoot.contentHeight - gridRoot.height);
+            var dy = event.pixelDelta.y;
+            if (dy !== 0)
+                dy *= gridRoot.wheelPixelScale;
+            else
+                dy = (event.angleDelta.y / 120) * gridRoot.wheelStepPx;
+            gridRoot.contentY = Math.max(0, Math.min(maxY, gridRoot.contentY - dy));
+            event.accepted = true;
+        }
+    }
     delegate: PhotoCell {
         filePath: modelData.filePath
         isCurrentWallpaper: gridRoot.isCurrentFn !== null && gridRoot.isCurrentFn(modelData.filePath)

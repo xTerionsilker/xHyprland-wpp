@@ -4,11 +4,11 @@
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-00599C?style=for-the-badge&logo=c%2B%2B&logoColor=white)](https://isocpp.org/)
 [![Qt6](https://img.shields.io/badge/Qt-6.x-41CD52?style=for-the-badge&logo=qt&logoColor=white)](https://qt.io/)
 [![Wayland](https://img.shields.io/badge/Wayland-Native-FF6F00?style=for-the-badge&logo=wayland&logoColor=white)](https://wayland.freedesktop.org/)
-[![Version](https://img.shields.io/badge/version-2.0.1-b91c1c?style=for-the-badge&logo=github&logoColor=white)](https://github.com/xTerionsilker/xHyprland-wpp)
+[![Version](https://img.shields.io/badge/version-2.1.0-b91c1c?style=for-the-badge&logo=github&logoColor=white)](https://github.com/xTerionsilker/xHyprland-wpp)
 
 **xHyprland-wpp** (*wallpaper plugin*) is a native C++23 Hyprland plugin (`wallswitcher`) paired with a Qt6 Wayland gallery menu (thumbnail grid + group rail + preview pane). It switches and manages desktop wallpapers across all connected monitors with zero-exception crash safety, backend abstraction for `swww` and `hyprpaper`, and support for both classic `hyprland.conf` and modern `hyprland.lua` configurations.
 
-Current version is **2.0.1**. The whole UI follows a red-black theme: the QML gallery, the `wofi` grid and the `rofi` grid all share the same `#0d0000` surface with `#ef4444` accents.
+Current version is **2.1.0**. The whole UI follows a red-black theme: the QML gallery, the `wofi` grid and the `rofi` grid all share the same `#0d0000` surface with `#ef4444` accents.
 
 ---
 
@@ -80,7 +80,7 @@ xHyprland-wpp/
 │   ├── exec.cpp              # Detached shell runner + notifications
 │   ├── util.cpp              # String/path/shell helpers (expandUser, isPhoto, …)
 │   ├── globals.cpp           # Shared plugin/config handles
-│   └── version.hpp           # WALLSWITCHER_VERSION (current: 2.0.1)
+│   └── version.hpp           # WALLSWITCHER_VERSION (current: 2.1.0)
 ├── scripts/
 │   └── wallmenu.sh           # Unified launcher script (QML -> wofi -> rofi)
 ├── carousel/                 # Qt6 QML modular gallery
@@ -363,7 +363,7 @@ When `wallswitcher:menu` opens, the gallery displays your collection as a thumbn
 ↑ [Table of Contents](#table-of-contents)
 
 The right button is deliberately inert — mouse input is left button and wheel only.
-- **Scroll Wheel / Drag**: Scroll the wallpaper list. It never changes the wallpaper; the focused cell only moves via `currentIndex` (arrow keys, click, or group jump).
+- **Scroll Wheel / Drag**: Scroll the wallpaper list. The wheel is tuned for fast browsing (400 px per notch, with touchpad acceleration), but it never changes the wallpaper; the focused cell only moves via `currentIndex` (arrow keys, click, or group jump).
 - **Left Mouse Button (LMB)**: Click a thumbnail or group chip to select / filter.
 - **Double Click (LMB)**: Apply the clicked wallpaper.
 - **Double Click (LMB) on the preview pane**: Apply the focused wallpaper.
