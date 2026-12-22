@@ -7,7 +7,7 @@
 When modifying the project, do not touch, overwrite, rebuild in place,
 or reload the currently loaded plugin file. This crashes the compositor.
 
-Loaded file on the live machine:
+Default installation path:
 
 - `~/.config/hypr/plugins/wallswitcher.so`
 
@@ -39,14 +39,6 @@ hyprctl plugin load ~/.config/hypr/plugins/wallswitcher.so
 
 Never skip step 1. Never combine steps 2–3 while the old version is loaded.
 If unload fails because the plugin is not loaded, continue with rebuild + load.
-
-## Standing user rules
-
-- All work, commits, and pushes must strictly target the `in-dev` branch. Never merge anything into `main` or commit directly to `main`.
-- Commit only when explicitly asked. Messages in English. Never `git push`.
-- Local install paths (user's machine): plugin `~/.config/hypr/plugins/wallswitcher.so`,
-  menu files `~/.config/hypr/scripts/` (`wallmenu.sh`, `carousel/*.qml` + `WallUtils.js`, `wofi-wall.css`),
-  alias `~/.local/bin/xhyprland-wpp-menu`. Keep `README.md` install section in sync.
 
 ## What this is
 
@@ -83,7 +75,7 @@ If unload fails because the plugin is not loaded, continue with rebuild + load.
 - **`qml6` swallows `console.log` when stdout is a pipe.** The script runs it under a pty
   (`script -qec ...`) and parses lines looking like `qml: SELECT:/path`.
 - **Mouse: no right button, wheel only scrolls.** RMB is removed everywhere (cells, preview,
-  backdrop); cells apply on double click only. Wheel/drag DO scroll the grid (default
+  backdrop); cells apply on double click only. Wheel and drag scroll the grid (WheelHandler and
   Flickable) but must never browse wallpapers — the backdrop `stepped` signal is gone, so
   nothing maps wheel to wallpaper switching. Don't "fix" the grid with `interactive: false`.
 - **Grid keyboard nav is manual.** `GridView` arrow/page keys are handled via
@@ -94,7 +86,7 @@ If unload fails because the plugin is not loaded, continue with rebuild + load.
   Image size via `--define=image_size=N` (default 32). Disable its cache with
   `--cache-file /dev/null` for stable order.
 
-## Crash-safety rules (since v1.1.0, learned by killing the compositor)
+## Crash-safety rules (since v1.1.0, plugin lifecycle)
 
 - **Never throw across the plugin boundary.** Any exception escaping `pluginInit`,
   a dispatcher, or a Lua callback = `std::terminate` = dead compositor. `PLUGIN_INIT`

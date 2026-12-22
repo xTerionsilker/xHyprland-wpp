@@ -6,7 +6,7 @@
 [![Wayland](https://img.shields.io/badge/Wayland-Native-FF6F00?style=for-the-badge&logo=wayland&logoColor=white)](https://wayland.freedesktop.org/)
 [![Version](https://img.shields.io/badge/version-2.1.0-b91c1c?style=for-the-badge&logo=github&logoColor=white)](https://github.com/xTerionsilker/xHyprland-wpp)
 
-**xHyprland-wpp** (*wallpaper plugin*) is a native C++23 Hyprland plugin (`wallswitcher`) paired with a Qt6 Wayland gallery menu (thumbnail grid + group rail + preview pane). It switches and manages desktop wallpapers across all connected monitors with zero-exception crash safety, backend abstraction for `swww` and `hyprpaper`, and support for both classic `hyprland.conf` and modern `hyprland.lua` configurations.
+**xHyprland-wpp** (*wallpaper plugin*) is a native C++23 Hyprland plugin (`wallswitcher`) paired with a Qt6 Wayland gallery menu (thumbnail grid + group rail + preview pane). It switches and manages desktop wallpapers across all connected monitors with support for `swww` and `hyprpaper`, and both classic `hyprland.conf` and modern `hyprland.lua` configurations.
 
 Current version is **2.1.0**. The whole UI follows a red-black theme: the QML gallery, the `wofi` grid and the `rofi` grid all share the same `#0d0000` surface with `#ef4444` accents.
 
@@ -483,6 +483,7 @@ rm -f ~/.config/hypr/scripts/wallmenu.sh \
       ~/.config/hypr/scripts/PhotoCell.qml \
       ~/.config/hypr/scripts/PreviewPane.qml \
       ~/.config/hypr/scripts/HintBar.qml \
+      ~/.config/hypr/scripts/carousel-data.js \
       ~/.config/hypr/scripts/WallUtils.js \
       ~/.config/hypr/scripts/wofi-wall.css
 
